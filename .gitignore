@@ -1,0 +1,23 @@
+# python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+
+# секреты и настройки (в репозиторий только .env.example без паролей)
+.env
+*.key
+*.pem
+secrets.*
+
+# результаты запуска программы
+data/
+*.log
+
+# редакторы и система
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
