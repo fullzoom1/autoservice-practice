@@ -1,6 +1,6 @@
 # демонстрационные данные (те же, что в sql/seed.sql)
 from modules.db import Storage
-from modules import directories, orders
+from modules import directories, orders, dispatcher
 
 
 # только справочники, без заявок
@@ -29,11 +29,23 @@ def make_catalog():
     return db
 
 
-# справочники и одна новая заявка со составом
+# заявка с одной услугой на заданное число часов, сразу отдаем мастеру
+def add_loaded_order(db, client_id, car_id, category, problem, service_id, hours):
+    order = orders.create_order(db, client_id, car_id, category, problem)
+    orders.add_service(db, order.id, service_id, hours)
+    dispatcher.assign_master(db, order.id)
+    return order
+
+
+# справочники, одна новая заявка с составом и три заявки у мастеров
 def make_demo_data():
     db = make_catalog()
     order = orders.create_order(db, 1, 1, "ТО", "плановая замена масла")
     orders.add_service(db, order.id, 1)
     orders.add_part(db, order.id, 1, 1)
     orders.add_part(db, order.id, 2, 4)
+    # загрузка: Иванов 6 ч, Петров 4 ч, Сидоров 4 ч
+    add_loaded_order(db, 2, 2, "Электрика", "не работает свет", 4, 6)
+    add_loaded_order(db, 1, 1, "Двигатель", "троит двигатель", 2, 4)
+    add_loaded_order(db, 2, 2, "Двигатель", "стук в двигателе", 3, 4)
     return db

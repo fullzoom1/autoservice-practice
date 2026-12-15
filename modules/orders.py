@@ -1,7 +1,7 @@
 # модуль 2: заявки (создание, состав, статусы)
 from modules.errors import OperationError, ValidationError
 from modules.models import Order, OrderService, OrderPart, STATUSES
-from modules import estimate
+from modules import estimate, dispatcher
 
 
 def create_order(db, client_id, car_id, category, problem):
@@ -97,3 +97,61 @@ def remove_part(db, order_id, part_id):
                 estimate.recalc_estimate(db, order_id)
             return db.get("orders", order_id)
     raise OperationError("такой запчасти нет в заявке")
+
+
+# ---------- статусы ----------
+
+# проверка, что переход разрешен схемой статусов
+def _check_move(order, new_status):
+    if not order.can_move_to(new_status):
+        raise OperationError(f"из статуса '{order.status}' нельзя перейти в '{new_status}'")
+
+# новая -> ожидает согласования (мастер подбирается автоматически)
+def send_to_approval(db, order_id):
+    return dispatcher.assign_master(db, order_id)
+
+# ожидает согласования -> новая (чтобы поменять состав), мастер снимается
+def return_to_new(db, order_id):
+    order = db.get("orders", order_id)
+    _check_move(order, "Новая")
+    order.master_id = None
+    order.status = "Новая"
+    order.note = ""
+    return order
+
+# ожидает согласования -> в работе, запчасти списываются со склада
+def start_work(db, order_id):
+    order = db.get("orders", order_id)
+    _check_move(order, "В работе")
+    # сначала проверяем все остатки, чтобы ничего не списать наполовину
+    shortage = estimate.find_shortage(db, order_id)
+    if shortage:
+        text = ", ".join(f"{s['name']} (нужно {s['need']}, есть {s['have']})" for s in shortage)
+        raise OperationError(f"не хватает: {text}")
+    with db.transaction():
+        for line in order.parts:
+            db.get("parts", line.part_id).take(line.qty)
+        order.status = "В работе"
+        order.parts_written_off = True
+    return db.get("orders", order_id)
+
+# отмена до статуса "готова", если запчасти были списаны - возвращаем на склад
+def cancel_order(db, order_id):
+    order = db.get("orders", order_id)
+    _check_move(order, "Отменена")
+    with db.transaction():
+        if order.parts_written_off:
+            for line in order.parts:
+                db.get("parts", line.part_id).put_back(line.qty)
+            order.parts_written_off = False
+        order.status = "Отменена"
+    return db.get("orders", order_id)
+
+# только "готова" и "выдана", остальные переходы делают свои функции
+def change_status(db, order_id, new_status):
+    if new_status not in ("Готова", "Выдана"):
+        raise OperationError("этим способом можно поставить только 'Готова' или 'Выдана'")
+    order = db.get("orders", order_id)
+    _check_move(order, new_status)
+    order.status = new_status
+    return order

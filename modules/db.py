@@ -38,7 +38,12 @@ class Storage:
     # найти объект по id, если нет - ошибка
     def get(self, table, item_id):
         items = getattr(self, table)
-        if item_id not in items:
+        try:
+            found = item_id in items
+        except TypeError:
+            # например список вместо числа
+            found = False
+        if not found:
             raise NotFoundError(f"{TABLES[table]} с id {item_id} не найден(а)")
         return items[item_id]
 

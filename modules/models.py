@@ -10,6 +10,10 @@ CATEGORIES = ["ТО", "Двигатель", "Электрика", "Ходова�
 
 STATUSES = ["Новая", "Ожидает согласования", "В работе", "Готова", "Выдана", "Отменена"]
 
+# разумные верхние границы, чтобы не вводили миллиарды
+MAX_QTY = 1000
+MAX_HOURS = 100
+
 # разрешенные переходы статусов
 NEXT_STATUS = {
     "Новая": ["Ожидает согласования", "Отменена"],
@@ -34,7 +38,7 @@ def need_text(value, name):
         raise ValidationError(f"{name}: нужен непустой текст")
     return value.strip()
 
-def need_number(value, name, min_value=0, strict=False):
+def need_number(value, name, min_value=0, strict=False, max_value=None):
     # bool тоже int в python, поэтому его отдельно отсекаем
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ValidationError(f"{name}: нужно число")
@@ -44,13 +48,17 @@ def need_number(value, name, min_value=0, strict=False):
         raise ValidationError(f"{name}: должно быть больше {min_value}")
     if not strict and value < min_value:
         raise ValidationError(f"{name}: не может быть меньше {min_value}")
+    if max_value is not None and value > max_value:
+        raise ValidationError(f"{name}: не может быть больше {max_value}")
     return float(value)
 
-def need_int(value, name, min_value=1):
+def need_int(value, name, min_value=1, max_value=None):
     if isinstance(value, bool) or not isinstance(value, int):
         raise ValidationError(f"{name}: нужно целое число")
     if value < min_value:
         raise ValidationError(f"{name}: не может быть меньше {min_value}")
+    if max_value is not None and value > max_value:
+        raise ValidationError(f"{name}: не может быть больше {max_value}")
     return value
 
 def need_category(value, name="тип работ"):
@@ -113,6 +121,10 @@ class Master:
     def __post_init__(self):
         self.full_name = need_text(self.full_name, "фио мастера")
         self.max_load = need_number(self.max_load, "лимит загрузки", 0, strict=True)
+        if self.skills is None:
+            self.skills = []
+        if not isinstance(self.skills, (list, tuple)):
+            raise ValidationError("специализации: нужен список")
         skills = list(self.skills)
         self.skills = []
         for category in skills:
@@ -176,7 +188,7 @@ class OrderService:
     rate: float
 
     def __post_init__(self):
-        self.hours = need_number(self.hours, "часы", 0, strict=True)
+        self.hours = need_number(self.hours, "часы", 0, strict=True, max_value=MAX_HOURS)
         self.rate = need_number(self.rate, "ставка", 0)
 
     def cost(self):
@@ -192,7 +204,7 @@ class OrderPart:
     price: float
 
     def __post_init__(self):
-        self.qty = need_int(self.qty, "количество", 1)
+        self.qty = need_int(self.qty, "количество", 1, MAX_QTY)
         self.price = need_number(self.price, "цена", 0)
 
     def cost(self):
