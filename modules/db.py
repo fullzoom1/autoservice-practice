@@ -5,11 +5,30 @@ import copy
 import json
 import os
 from dataclasses import asdict
+from copy import deepcopy
 
 from modules.errors import NotFoundError
 from modules.models import Client, Car, Master, Service, Part, Order, OrderService, OrderPart
 
 # названия таблиц и как они зовутся в сообщениях
+def _restore_object(current, saved):
+    """Восстанавливает dataclass и вложенные списки, не меняя существующие ссылки."""
+    for name, saved_value in saved.__dict__.items():
+        current_value = getattr(current, name, None)
+        if hasattr(saved_value, "__dict__") and type(current_value) is type(saved_value):
+            _restore_object(current_value, saved_value)
+        elif isinstance(saved_value, list) and isinstance(current_value, list):
+            for index in range(min(len(current_value), len(saved_value))):
+                if hasattr(saved_value[index], "__dict__") and type(current_value[index]) is type(saved_value[index]):
+                    _restore_object(current_value[index], saved_value[index])
+                else:
+                    current_value[index] = deepcopy(saved_value[index])
+            del current_value[len(saved_value):]
+            current_value.extend(deepcopy(saved_value[len(current_value):]))
+        else:
+            setattr(current, name, deepcopy(saved_value))
+
+
 TABLES = {
     "clients": "клиент",
     "cars": "автомобиль",
@@ -50,12 +69,24 @@ class Storage:
     # если внутри блока будет ошибка, все данные вернутся как были
     @contextmanager
     def transaction(self):
-        backup = copy.deepcopy(self.__dict__)
+        backup = deepcopy(self.__dict__)
         try:
             yield
         except Exception:
-            self.__dict__.clear()
-            self.__dict__.update(backup)
+            # Восстанавливаем сущности на месте: внешние ссылки на них остаются валидными.
+            for table in TABLES:
+                current = getattr(self, table)
+                saved = backup[table]
+                for item_id in list(current):
+                    if item_id not in saved:
+                        del current[item_id]
+                for item_id, saved_item in saved.items():
+                    if item_id in current:
+                        _restore_object(current[item_id], saved_item)
+                    else:
+                        current[item_id] = deepcopy(saved_item)
+            self.counters.clear()
+            self.counters.update(backup["counters"])
             raise
 
     def save(self, path):
@@ -66,7 +97,7 @@ class Storage:
         if folder:
             os.makedirs(folder, exist_ok=True)
         with open(path, "w", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False, indent=2)
+            json.dump(data, f, ensure_ascii=False, indent=2, default=str)
 
     @staticmethod
     def load(path):
