@@ -223,7 +223,7 @@ class OrderPart:
 
     def __post_init__(self):
         self.qty = need_int(self.qty, "количество", 1, MAX_QTY)
-        self.price = need_number(self.price, "цена", 0)
+        self.price = need_money(self.price, "цена")
 
     def cost(self):
         return (self.qty * self.price).quantize(Decimal("0.01"))
