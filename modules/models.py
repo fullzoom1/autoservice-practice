@@ -249,6 +249,9 @@ class Order:
         self.problem = need_text(self.problem, "описание проблемы")
         if self.status not in STATUSES:
             raise ValidationError(f"статус '{self.status}' неизвестен")
+        self.work_total = need_money(self.work_total, "работы")
+        self.parts_total = need_money(self.parts_total, "запчасти")
+        self.total = need_money(self.total, "итого")
 
     # сумма нормо-часов по услугам заявки
     def hours(self):
