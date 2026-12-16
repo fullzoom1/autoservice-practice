@@ -9,7 +9,8 @@ CREATE TABLE categories (
 CREATE TABLE clients (
     id        SERIAL PRIMARY KEY,
     full_name VARCHAR(120) NOT NULL,
-    phone     VARCHAR(20)  NOT NULL UNIQUE
+    phone     VARCHAR(20)  NOT NULL UNIQUE,
+    is_archived BOOLEAN NOT NULL DEFAULT FALSE
 );
 
 CREATE TABLE cars (
@@ -18,6 +19,7 @@ CREATE TABLE cars (
     brand     VARCHAR(40) NOT NULL,
     model     VARCHAR(40) NOT NULL,
     plate     VARCHAR(12) NOT NULL UNIQUE,
+    is_archived BOOLEAN NOT NULL DEFAULT FALSE,
     -- нужен для составного внешнего ключа в orders (машина должна быть этого клиента)
     UNIQUE (id, client_id)
 );
