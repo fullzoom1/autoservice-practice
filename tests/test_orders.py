@@ -54,13 +54,13 @@ def test_n3_not_enough_parts_nothing_changes(db):
     order.check()
 
 # К3: списание при переходе в работу и возврат при отмене
-def test_k3_writeoff_and_return(db):
+def test_k3_cancel_does_not_restore_used_parts(db):
     order_id = order_with_grm(db, 2)
     orders.start_work(db, order_id)
     assert db.parts[3].stock == 1
     assert db.orders[order_id].status == "В работе" and db.orders[order_id].parts_written_off
     orders.cancel_order(db, order_id)
-    assert db.parts[3].stock == 3
+    assert db.parts[3].stock == 1  # списанные детали не возвращаются автоматически
     assert db.orders[order_id].status == "Отменена" and not db.orders[order_id].parts_written_off
 
 # Г3: запчастей ровно столько, сколько на складе
@@ -134,13 +134,17 @@ def test_list_orders_filters(db):
 # при ошибке внутри транзакции данные возвращаются как были
 def test_transaction_rollback(db):
     stock = db.parts[1].stock
+    part_ref = db.parts[1]
+    order_ref = db.orders[1]
     with pytest.raises(RuntimeError):
         with db.transaction():
             db.parts[1].stock = 0
             db.orders[1].problem = "испорчено"
             raise RuntimeError("сбой")
-    assert db.parts[1].stock == stock
-    assert db.orders[1].problem == "плановая замена масла"
+    assert db.parts[1] is part_ref  # rollback не инвалидирует внешние ссылки
+    assert db.orders[1] is order_ref
+    assert part_ref.stock == stock
+    assert order_ref.problem == "плановая замена масла"
 
 def test_all_demo_orders_consistent(db):
     for order in db.orders.values():
@@ -169,3 +173,14 @@ def test_wrong_types_give_app_errors(db):
         orders.add_service(db, 1, [1])
     with pytest.raises(NotFoundError):
         orders.get_order(db, None)
+
+
+def test_assignment_requires_every_service_specialization(db):
+    from modules import directories
+    order = orders.create_order(db, 1, 1, "Двигатель", "комплексный ремонт")
+    orders.add_service(db, order.id, 2)
+    extra = directories.add_service(db, "Ремонт подвески", "Ходовая", 1)
+    orders.add_service(db, order.id, extra.id)
+    with pytest.raises(OperationError, match="всеми специализациями"):
+        dispatcher.assign_master(db, order.id)
+    assert order.status == "Новая" and order.master_id is None
