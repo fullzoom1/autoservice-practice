@@ -40,7 +40,7 @@ CREATE TABLE services (
     id         SERIAL PRIMARY KEY,
     name       VARCHAR(120) NOT NULL UNIQUE,
     category   VARCHAR(40)  NOT NULL REFERENCES categories(name),
-    norm_hours NUMERIC(4,1)  NOT NULL CHECK (norm_hours > 0),
+    norm_hours NUMERIC(5,2)  NOT NULL CHECK (norm_hours > 0),
     hour_rate  NUMERIC(10,2) NOT NULL DEFAULT 1500 CHECK (hour_rate >= 0)
 );
 
@@ -82,7 +82,7 @@ CREATE TABLE order_services (
     id         SERIAL PRIMARY KEY,
     order_id   INT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
     service_id INT NOT NULL REFERENCES services(id),
-    hours      NUMERIC(4,1)  NOT NULL CHECK (hours > 0),
+    hours      NUMERIC(5,2)  NOT NULL CHECK (hours > 0),
     rate       NUMERIC(10,2) NOT NULL CHECK (rate >= 0),
     UNIQUE (order_id, service_id)
 );
