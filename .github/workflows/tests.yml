@@ -1,4 +1,6 @@
 name: tests
+permissions:
+  contents: write
 on:
   push:
     branches: [main, feature/stages-1-2]
@@ -38,6 +40,13 @@ jobs:
         run: nohup python app.py > /tmp/autoservice-flask.log 2>&1 &
       - name: Capture screenshots
         run: python scripts/capture_screenshots.py
+      - name: Commit screenshots to the working branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add artifacts/orders.png artifacts/masters.png
+          git commit -m "КТ5: добавить скриншоты интерфейса"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
       - uses: actions/upload-artifact@v4
         with:
           name: autoservice-ui-screenshots
