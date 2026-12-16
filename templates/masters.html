@@ -1,1 +1,7 @@
-<!-- шаблон masters (этап разработки) -->
+{% extends "base.html" %}
+{% block content %}
+<h2>Мастера и загрузка</h2>
+{% if masters %}<table><thead><tr><th>Мастер</th><th>Специализации</th><th>Загрузка</th><th>Лимит</th></tr></thead><tbody>
+{% for m in masters %}<tr><td>{{ m.name }}</td><td>{{ m.skills|join(', ') }}</td><td>{{ m.load }} ч</td><td>{{ m.max_load }} ч</td></tr>{% endfor %}
+</tbody></table>{% else %}<p class="empty">Справочник мастеров пуст.</p>{% endif %}
+{% endblock %}
