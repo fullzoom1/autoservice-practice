@@ -1,5 +1,6 @@
 # модели данных: клиент, машина, мастер, услуга, запчасть, заявка
 from dataclasses import dataclass, field
+from decimal import Decimal, InvalidOperation
 import math
 import re
 
@@ -51,6 +52,21 @@ def need_number(value, name, min_value=0, strict=False, max_value=None):
     if max_value is not None and value > max_value:
         raise ValidationError(f"{name}: не может быть больше {max_value}")
     return float(value)
+
+def need_money(value, name):
+    """Преобразует денежное значение в Decimal с точностью до копеек."""
+    if isinstance(value, bool):
+        raise ValidationError(f"{name}: нужно денежное число")
+    try:
+        amount = Decimal(str(value))
+    except (InvalidOperation, ValueError, TypeError):
+        raise ValidationError(f"{name}: нужно денежное число")
+    if not amount.is_finite() or amount < 0:
+        raise ValidationError(f"{name}: сумма должна быть конечной и неотрицательной")
+    if amount != amount.quantize(Decimal("0.01")):
+        raise ValidationError(f"{name}: допускается не более двух знаков после запятой")
+    return amount.quantize(Decimal("0.01"))
+
 
 def need_int(value, name, min_value=1, max_value=None):
     if isinstance(value, bool) or not isinstance(value, int):
@@ -145,25 +161,25 @@ class Service:
     name: str
     category: str
     norm_hours: float
-    hour_rate: float = 1500.0
+    hour_rate: Decimal = Decimal("1500.00")
 
     def __post_init__(self):
         self.name = need_text(self.name, "название услуги")
         need_category(self.category)
         self.norm_hours = need_number(self.norm_hours, "нормо-часы", 0, strict=True)
-        self.hour_rate = need_number(self.hour_rate, "ставка", 0)
+        self.hour_rate = need_money(self.hour_rate, "ставка")
 
 
 @dataclass
 class Part:
     id: int
     name: str
-    price: float
+    price: Decimal
     stock: int = 0
 
     def __post_init__(self):
         self.name = need_text(self.name, "название запчасти")
-        self.price = need_number(self.price, "цена", 0)
+        self.price = need_money(self.price, "цена")
         self.stock = need_int(self.stock, "остаток", 0)
 
     # списать со склада
@@ -185,14 +201,14 @@ class OrderService:
     service_id: int
     name: str
     hours: float
-    rate: float
+    rate: Decimal
 
     def __post_init__(self):
         self.hours = need_number(self.hours, "часы", 0, strict=True, max_value=MAX_HOURS)
-        self.rate = need_number(self.rate, "ставка", 0)
+        self.rate = need_money(self.rate, "ставка")
 
     def cost(self):
-        return round(self.hours * self.rate, 2)
+        return (Decimal(str(self.hours)) * self.rate).quantize(Decimal("0.01"))
 
 
 # строка заявки с запчастью (цена запоминается на момент добавления)
@@ -201,14 +217,14 @@ class OrderPart:
     part_id: int
     name: str
     qty: int
-    price: float
+    price: Decimal
 
     def __post_init__(self):
         self.qty = need_int(self.qty, "количество", 1, MAX_QTY)
         self.price = need_number(self.price, "цена", 0)
 
     def cost(self):
-        return round(self.qty * self.price, 2)
+        return (self.qty * self.price).quantize(Decimal("0.01"))
 
 
 @dataclass
@@ -222,9 +238,9 @@ class Order:
     master_id: int = None
     services: list = field(default_factory=list)
     parts: list = field(default_factory=list)
-    work_total: float = 0.0
-    parts_total: float = 0.0
-    total: float = 0.0
+    work_total: Decimal = Decimal("0.00")
+    parts_total: Decimal = Decimal("0.00")
+    total: Decimal = Decimal("0.00")
     parts_written_off: bool = False
     note: str = ""
 
@@ -247,7 +263,7 @@ class Order:
 
     # проверка, что данные заявки согласованы (как ограничения в schema.sql)
     def check(self):
-        if abs(self.total - (self.work_total + self.parts_total)) > 0.01:
+        if self.total != self.work_total + self.parts_total:
             raise ValidationError("итого не равно работам плюс запчасти")
         if self.parts_written_off != (self.status in WRITTEN_OFF):
             raise ValidationError("флаг списания не совпадает со статусом")
