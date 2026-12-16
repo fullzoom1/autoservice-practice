@@ -18,3 +18,28 @@ jobs:
           pip install -r requirements.txt
       - name: Run test suite
         run: python -m pytest -q
+
+  ui-screenshots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install application and browser dependencies
+        run: |
+          pip install -r requirements.txt
+          pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Create synthetic demo database
+        run: python main.py --seed-demo
+      - name: Start Flask
+        run: nohup python app.py > /tmp/autoservice-flask.log 2>&1 &
+      - name: Capture screenshots
+        run: python scripts/capture_screenshots.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: autoservice-ui-screenshots
+          path: artifacts/*.png
+          retention-days: 14
