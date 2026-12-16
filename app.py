@@ -35,8 +35,9 @@ def create_app(storage=None):
         status = request.args.get("status") or None
         items = orders.list_orders(db(), status=status)
         return render_template(
-            "orders_list.html", orders=items, clients=db().clients.values(),
-            cars=db().cars.values(), services=db().services.values(),
+            "orders_list.html", orders=items, clients=directories.list_clients(db()),
+            cars=directories.list_cars(db()), services=db().services.values(),
+            client_map=db().clients, car_map=db().cars,
             statuses=__import__("modules.models", fromlist=["STATUSES"]).STATUSES,
             estimate=estimate.get_estimate,
         )
