@@ -5,6 +5,7 @@ import config
 from modules.errors import AppError
 from modules import orders, estimate, dispatcher
 from demo_data import make_demo_data
+from modules.db import Storage
 
 
 def ask_id(text):
@@ -53,8 +54,14 @@ def main():
         demo.main()
         return
 
-    db = make_demo_data()
-    print("автосервис: учебный проект (демо-данные загружены)")
+    if "--seed-demo" in sys.argv:
+        db = make_demo_data()
+        db.save(config.DATA_FILE)
+    elif __import__("os").path.exists(config.DATA_FILE):
+        db = Storage.load(config.DATA_FILE)
+    else:
+        db = Storage()
+    print(f"автосервис: данные загружены из {config.DATA_FILE}")
     while True:
         print("\n1 - список заявок\n2 - мастера и загрузка\n3 - смета заявки")
         print("4 - назначить мастера\n5 - запустить заявку в работу\n6 - отменить заявку")
@@ -74,6 +81,7 @@ def main():
                 order_id = ask_id("номер заявки: ")
                 if order_id is not None:
                     ORDER_ACTIONS[choice](db, order_id)
+                    db.save(config.DATA_FILE)
             elif choice == "7":
                 db.save(config.DATA_FILE)
                 print(f"сохранено в {config.DATA_FILE}")
@@ -81,6 +89,7 @@ def main():
                 print("нет такого пункта")
         except AppError as e:
             print(f"ошибка: {e}")
+    db.save(config.DATA_FILE)
 
 
 if __name__ == "__main__":
