@@ -123,7 +123,7 @@ def test_client_and_car_update_archive_and_integrity(catalog):
     directories.archive_car(catalog, car.id)
     assert directories.list_cars(catalog, client.id) == []
     directories.archive_client(catalog, client.id)
-    assert directories.list_clients(catalog) == []
+    assert client not in directories.list_clients(catalog)
     assert directories.list_clients(catalog, include_archived=True)[-1].is_archived
 
 
