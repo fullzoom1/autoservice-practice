@@ -34,7 +34,9 @@ def find_clients(db, text, include_archived=False):
     return found
 
 def add_car(db, client_id, brand, model, plate):
-    db.get("clients", client_id)
+    client = db.get("clients", client_id)
+    if client.is_archived:
+        raise OperationError("нельзя добавить автомобиль архивному клиенту")
     new = Car(0, client_id, brand, model, plate)
     for car in db.cars.values():
         if car.plate == new.plate:
@@ -46,7 +48,7 @@ def add_car(db, client_id, brand, model, plate):
 
 def get_cars_of_client(db, client_id):
     db.get("clients", client_id)
-    return [car for car in db.cars.values() if car.client_id == client_id]
+    return [car for car in db.cars.values() if car.client_id == client_id and not car.is_archived]
 
 def add_master(db, full_name, skills, max_load=16):
     new = Master(0, full_name, skills, max_load)
