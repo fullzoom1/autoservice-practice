@@ -26,7 +26,7 @@
 
 ## Результат выполнения
 
-<badge>CI: успешно</badge>
+**CI: успешно**
 
 Полный набор тестов запущен GitHub Actions на ветке `feature/stages-1-2` (Python 3.12, pytest 8.3.2, Flask 3.1.1).
 
