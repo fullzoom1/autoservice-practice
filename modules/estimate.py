@@ -1,5 +1,7 @@
 # смета хранится в заявке (work_total, parts_total, total)
 # алгоритм 1: пересчет сметы после изменения состава заявки
+from decimal import Decimal
+
 from modules.errors import OperationError
 
 
@@ -10,12 +12,12 @@ def recalc_estimate(db, order_id):
     if not order.is_editable():
         raise OperationError(f"смету можно пересчитать только у новой заявки, а тут '{order.status}'")
     # 3) работы = сумма (часы * ставка), запчасти = сумма (количество * цена)
-    work = sum([line.cost() for line in order.services], 0.0)
-    parts = sum([line.cost() for line in order.parts], 0.0)
+    work = sum((line.cost() for line in order.services), Decimal("0.00"))
+    parts = sum((line.cost() for line in order.parts), Decimal("0.00"))
     # 4) записываем в заявку, у пустой заявки все суммы будут 0
-    order.work_total = round(work, 2)
-    order.parts_total = round(parts, 2)
-    order.total = round(order.work_total + order.parts_total, 2)
+    order.work_total = work
+    order.parts_total = parts
+    order.total = order.work_total + order.parts_total
     return get_estimate(db, order_id)
 
 def get_estimate(db, order_id):
