@@ -129,7 +129,7 @@ def test_client_and_car_update_archive_and_integrity(catalog):
 
 def test_archive_rejects_referenced_entities(db):
     from modules.errors import OperationError
-    with pytest.raises(OperationError, match="история заявок"):
+    with pytest.raises(OperationError, match="активные автомобили"):
         directories.archive_client(db, 1)
     with pytest.raises(OperationError, match="история заявок"):
         directories.archive_car(db, 1)
