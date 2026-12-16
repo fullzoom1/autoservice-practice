@@ -135,14 +135,16 @@ def start_work(db, order_id):
         order.parts_written_off = True
     return db.get("orders", order_id)
 
-# отмена до статуса "готова", если запчасти были списаны - возвращаем на склад
+# отмена: списанные в работу запчасти автоматически не возвращаем — они могли быть установлены или израсходованы
 def cancel_order(db, order_id):
     order = db.get("orders", order_id)
     _check_move(order, "Отменена")
     with db.transaction():
+        # Если заявка уже была в работе, склад не пополняем автоматически:
+        # факт установки/расхода деталей нельзя достоверно определить по заявке.
+        # Неиспользованные детали оформляются отдельным приходом через restock_part.
         if order.parts_written_off:
-            for line in order.parts:
-                db.get("parts", line.part_id).put_back(line.qty)
+            order.note = "Отменена после начала работ; списанные запчасти не возвращены автоматически"
             order.parts_written_off = False
         order.status = "Отменена"
     return db.get("orders", order_id)
