@@ -107,6 +107,7 @@ class Client:
     id: int
     full_name: str
     phone: str
+    is_archived: bool = False
 
     def __post_init__(self):
         self.full_name = need_text(self.full_name, "фио")
@@ -120,6 +121,7 @@ class Car:
     brand: str
     model: str
     plate: str
+    is_archived: bool = False
 
     def __post_init__(self):
         self.brand = need_text(self.brand, "марка")
