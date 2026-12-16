@@ -1,1 +1,26 @@
-<!-- шаблон orders_list (этап разработки) -->
+{% extends "base.html" %}
+{% block content %}
+<h2>Заявки</h2>
+<form method="get" class="inline"><label>Статус <select name="status"><option value="">Все</option>{% for s in statuses %}<option value="{{ s }}" {% if request.args.get('status') == s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></label><button>Фильтровать</button></form>
+{% if orders %}
+<table><thead><tr><th>№</th><th>Клиент / авто</th><th>Категория</th><th>Проблема</th><th>Статус</th><th>Смета</th><th>Действия</th></tr></thead><tbody>
+{% for o in orders %}
+<tr><td>{{ o.id }}</td><td>{{ o.client_id }} / {{ o.car_id }}</td><td>{{ o.category }}</td><td>{{ o.problem }}</td><td>{{ o.status }}</td><td>{{ o.total }} ₽</td><td>
+{% if o.status == 'Новая' %}
+<form method="post" action="{{ url_for('edit_order', order_id=o.id) }}"><input name="problem" value="{{ o.problem }}" required><button>Изменить описание</button></form>
+<form method="post" action="{{ url_for('assign_order', order_id=o.id) }}"><button>Назначить мастера</button></form>
+{% elif o.status == 'Ожидает согласования' %}
+<form method="post" action="{{ url_for('start_order', order_id=o.id) }}"><button>Начать работу</button></form>
+<form method="post" action="{{ url_for('cancel_order_view', order_id=o.id) }}"><button class="danger">Отменить</button></form>
+{% elif o.status == 'В работе' %}
+<form method="post" action="{{ url_for('cancel_order_view', order_id=o.id) }}"><button class="danger">Отменить</button></form>
+{% endif %}
+</td></tr>{% endfor %}
+</tbody></table>
+{% else %}<p class="empty">Заявок пока нет. Создайте первую заявку ниже.</p>{% endif %}
+<section class="panels">
+<div class="panel"><h3>Новый клиент</h3><form method="post" action="{{ url_for('create_client') }}"><label>ФИО<input name="full_name" required></label><label>Телефон<input name="phone" required placeholder="+79991234567"></label><button>Создать клиента</button></form></div>
+<div class="panel"><h3>Новый автомобиль</h3>{% if clients %}<form method="post" action="{{ url_for('create_car') }}"><label>Клиент<select name="client_id">{% for c in clients %}<option value="{{ c.id }}">{{ c.full_name }}</option>{% endfor %}</select></label><label>Марка<input name="brand" required></label><label>Модель<input name="model" required></label><label>Госномер<input name="plate" required></label><button>Добавить авто</button></form>{% else %}<p>Сначала добавьте клиента.</p>{% endif %}</div>
+<div class="panel"><h3>Новая заявка</h3>{% if clients and cars %}<form method="post" action="{{ url_for('create_order_view') }}"><label>Клиент<select name="client_id">{% for c in clients %}<option value="{{ c.id }}">{{ c.full_name }}</option>{% endfor %}</select></label><label>Автомобиль<select name="car_id">{% for c in cars %}<option value="{{ c.id }}">{{ c.plate }} (клиент {{ c.client_id }})</option>{% endfor %}</select></label><label>Категория<select name="category"><option>ТО</option><option>Двигатель</option><option>Электрика</option><option>Ходовая</option><option>Кузов</option><option>Шиномонтаж</option></select></label><label>Услуга (необязательно)<select name="service_id"><option value="">Без услуги</option>{% for s in services %}<option value="{{ s.id }}">{{ s.name }} — {{ s.category }}</option>{% endfor %}</select></label><label>Описание<input name="problem" required></label><button>Создать заявку</button></form>{% else %}<p>Добавьте клиента и автомобиль, чтобы оформить заявку.</p>{% endif %}</div>
+</section>
+{% endblock %}
