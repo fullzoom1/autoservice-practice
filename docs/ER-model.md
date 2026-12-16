@@ -1,0 +1,91 @@
+# ER-модель автосервиса
+
+Текущая рабочая реализация использует JSON Storage. Ниже описана логическая реляционная модель, отражённая в `sql/schema.sql`.
+
+```mermaid
+erDiagram
+    CLIENTS ||--o{ CARS : owns
+    CLIENTS ||--o{ ORDERS : creates
+    CARS ||--o{ ORDERS : serviced_by
+    MASTERS ||--o{ ORDERS : assigned
+    MASTERS ||--o{ MASTER_SKILLS : has
+    CATEGORIES ||--o{ MASTER_SKILLS : describes
+    CATEGORIES ||--o{ SERVICES : classifies
+    ORDERS ||--o{ ORDER_SERVICES : contains
+    SERVICES ||--o{ ORDER_SERVICES : selected
+    ORDERS ||--o{ ORDER_PARTS : contains
+    PARTS ||--o{ ORDER_PARTS : selected
+
+    CLIENTS {
+        int id PK
+        varchar full_name
+        varchar phone UK
+        boolean is_archived
+    }
+    CARS {
+        int id PK
+        int client_id FK
+        varchar brand
+        varchar model
+        varchar plate UK
+        boolean is_archived
+    }
+    MASTERS {
+        int id PK
+        varchar full_name
+        numeric max_load
+    }
+    CATEGORIES {
+        varchar name PK
+    }
+    MASTER_SKILLS {
+        int master_id PK,FK
+        varchar category PK,FK
+    }
+    SERVICES {
+        int id PK
+        varchar name UK
+        varchar category FK
+        numeric norm_hours
+        numeric hour_rate
+    }
+    PARTS {
+        int id PK
+        varchar name UK
+        numeric price
+        int stock
+    }
+    ORDERS {
+        int id PK
+        int client_id FK
+        int car_id FK
+        int master_id FK
+        varchar category
+        varchar status
+        numeric total
+        boolean parts_written_off
+    }
+    ORDER_SERVICES {
+        int id PK
+        int order_id FK
+        int service_id FK
+        numeric hours
+        numeric rate
+    }
+    ORDER_PARTS {
+        int id PK
+        int order_id FK
+        int part_id FK
+        int qty
+        numeric price
+    }
+```
+
+## Ограничения целостности
+
+- Автомобиль принадлежит одному клиенту; составной внешний ключ в SQL гарантирует, что заявка не ссылается на автомобиль другого клиента.
+- Уникальны телефон клиента, госномер автомобиля и название услуги/запчасти.
+- Строки заявки хранят снимок ставки/цены на момент добавления.
+- Денежные поля используют `NUMERIC(...,2)`; нормо-часы — `NUMERIC(5,2)`.
+- Категории услуг связаны с категориями специализаций мастеров; алгоритм назначения проверяет все категории услуг заявки.
+- Удаление связанных записей заменено архивированием в справочниках приложения.
