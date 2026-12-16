@@ -37,6 +37,6 @@ def test_scenario_approval_and_cancel(db):
     assert db.parts[3].stock == 1
 
     orders.cancel_order(db, order.id)
-    assert db.parts[3].stock == 3
+    assert db.parts[3].stock == 1  # списанные при старте детали не возвращаются автоматически
     for item in db.orders.values():
         item.check()
