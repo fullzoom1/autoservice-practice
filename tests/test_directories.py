@@ -110,3 +110,26 @@ def test_master_skills_wrong_types(catalog):
         directories.add_master(catalog, "Х", "ТО")
     with pytest.raises(ValidationError):
         directories.add_master(catalog, "Х", 5)
+
+
+def test_client_and_car_update_archive_and_integrity(catalog):
+    client = directories.add_client(catalog, "Тестовый клиент", "+79990001122")
+    car = directories.add_car(catalog, client.id, "Kia", "Rio", "А777АА777")
+    assert directories.find_clients(catalog, "Тестовый") == [client]
+    directories.update_client(catalog, client.id, full_name="Иванов Иван")
+    directories.update_car(catalog, car.id, model="Rio X")
+    assert directories.get_client(catalog, client.id).full_name == "Иванов Иван"
+    assert directories.list_cars(catalog, client.id)[0].model == "Rio X"
+    directories.archive_car(catalog, car.id)
+    assert directories.list_cars(catalog, client.id) == []
+    directories.archive_client(catalog, client.id)
+    assert directories.list_clients(catalog) == []
+    assert directories.list_clients(catalog, include_archived=True)[-1].is_archived
+
+
+def test_archive_rejects_referenced_entities(db):
+    from modules.errors import OperationError
+    with pytest.raises(OperationError, match="история заявок"):
+        directories.archive_client(db, 1)
+    with pytest.raises(OperationError, match="история заявок"):
+        directories.archive_car(db, 1)
