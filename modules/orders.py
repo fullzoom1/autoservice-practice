@@ -5,8 +5,12 @@ from modules import estimate, dispatcher
 
 
 def create_order(db, client_id, car_id, category, problem):
-    db.get("clients", client_id)
+    client = db.get("clients", client_id)
+    if client.is_archived:
+        raise OperationError("нельзя создать заявку для архивного клиента")
     car = db.get("cars", car_id)
+    if car.is_archived:
+        raise OperationError("нельзя создать заявку для архивного автомобиля")
     # машина должна принадлежать этому клиенту
     if car.client_id != client_id:
         raise OperationError("автомобиль не принадлежит клиенту")
