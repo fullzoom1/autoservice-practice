@@ -35,7 +35,7 @@ python -m pytest -q
 63 passed in 0.41s
 ```
 
-Workflow run: [#7 — tests](https://github.com/fullzoom1/autoservice-practice/actions/runs/49785989833), commit `2c1b64aa1ac896df7c66d1f62ad1069a0b9f63ad`.
+Workflow run: [#12 — tests and UI screenshots](https://github.com/fullzoom1/autoservice-practice/actions/runs/49786210305), commit `8e33796ae0b0980e0dba2ac26dd3c79a09b9fced`. Both jobs completed successfully. The run publishes the `autoservice-ui-screenshots` artifact with `orders.png` and `masters.png` (available for 14 days).
 
 Первый прогон выявил 7 ошибок и 37 ошибок инициализации из-за оставшегося использования `need_number` в модели строки запчасти. Исправлено: денежная цена строки теперь также проходит через `need_money` и хранится как `Decimal`. Повторный полный прогон завершился успешно.
 
