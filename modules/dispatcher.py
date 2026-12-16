@@ -44,10 +44,12 @@ def assign_master(db, order_id):
     if hours <= 0:
         raise OperationError("в заявке нет услуг, мастера назначать рано")
     # 3) мастера с нужной специализацией
-    candidates = find_candidates(db, order.category)
+    required_categories = {db.get("services", line.service_id).category for line in order.services}
+    candidates = [m for m in db.masters.values() if required_categories.issubset(set(m.skills))]
     if not candidates:
         order.note = "нет подходящего мастера"
-        raise OperationError(f"нет мастера со специализацией '{order.category}'")
+        required = ", ".join(sorted(required_categories))
+        raise OperationError(f"нет мастера со всеми специализациями: {required}")
     # 4) оставляем тех, у кого загрузка плюс часы заявки не больше лимита
     free = []
     for master in candidates:
