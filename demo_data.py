@@ -49,3 +49,40 @@ def make_demo_data():
     add_loaded_order(db, 1, 1, "Двигатель", "троит двигатель", 2, 4)
     add_loaded_order(db, 2, 2, "Двигатель", "стук в двигателе", 3, 4)
     return db
+
+
+def make_analytics_demo_data():
+    """Create a deterministic, synthetic dataset with 36 repair orders."""
+    db = make_catalog()
+    problems = [
+        "Плановое обслуживание", "Посторонний шум", "Не запускается двигатель",
+        "Проверка электрики", "Вибрация при торможении", "Замена расходников",
+    ]
+    service_ids = [1, 2, 4, 5, 3]
+    for index in range(36):
+        service_id = service_ids[index % len(service_ids)]
+        service = db.services[service_id]
+        client_id = 1 + (index % 2)
+        car_id = client_id
+        order = orders.create_order(
+            db, client_id, car_id, service.category,
+            f"{problems[index % len(problems)]} — демонстрационная запись {index + 1:02d}"
+        )
+        hours = [0.5, 1.0, 1.25, 1.5, 2.0, 2.5][index % 6]
+        orders.add_service(db, order.id, service_id, hours)
+        if index % 4 == 0:
+            part_id = 1 + (index % 4)
+            if db.parts[part_id].stock > 0:
+                orders.add_part(db, order.id, part_id, 1)
+        try:
+            dispatcher.assign_master(db, order.id)
+            if index % 9 == 0:
+                orders.start_work(db, order.id)
+                orders.change_status(db, order.id, "Готова")
+                orders.change_status(db, order.id, "Выдана")
+            elif index % 7 == 0:
+                orders.start_work(db, order.id)
+        except Exception:
+            # Records that cannot be assigned remain valid new requests.
+            pass
+    return db
