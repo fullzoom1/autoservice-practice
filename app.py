@@ -27,7 +27,7 @@ def create_app(storage=None):
     def order_filters():
         allowed = ("q", "status", "category", "master_id", "client_id",
                    "date_from", "date_to", "min_total", "max_total", "sort_by", "direction")
-        return {key: request.args.get(key, "") for key in allowed}
+        return {key: request.args.get(key, ("id" if key == "sort_by" else "asc" if key == "direction" else "")) for key in allowed}
 
     def filtered_orders():
         try:
