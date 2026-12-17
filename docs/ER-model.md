@@ -79,6 +79,19 @@ erDiagram
         int qty
         numeric price
     }
+    AUDIT_LOG {
+        bigint id PK
+        timestamptz occurred_at
+        varchar action
+        varchar entity
+        varchar entity_id
+        varchar result
+        varchar username
+        jsonb before_data
+        jsonb after_data
+        text details
+    }
+
 ```
 
 ## Ограничения целостности
