@@ -28,6 +28,8 @@ def search_orders(db, q="", status="", category="", master_id="", client_id="",
         end = date.fromisoformat(date_to) if date_to else None
     except (ValueError, ArithmeticError):
         raise ValidationError("проверьте числовые значения и даты фильтра")
+    if (low is not None and not low.is_finite()) or (high is not None and not high.is_finite()):
+        raise ValidationError("сумма должна быть конечным числом")
     if low is not None and low < 0 or high is not None and high < 0:
         raise ValidationError("сумма не может быть отрицательной")
     if low is not None and high is not None and low > high:
