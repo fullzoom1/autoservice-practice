@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
-<header><h1>Автосервис</h1><nav><a href="{{ url_for('orders_view') }}">Заявки</a><a href="{{ url_for('masters_view') }}">Мастера</a></nav></header>
+<header><h1>Автосервис</h1><nav><a href="{{ url_for('orders_view') }}">Заявки</a><a href="{{ url_for('masters_view') }}">Мастера</a><a href="{{ url_for('analytics_view') }}">Аналитика</a><a href="{{ url_for('audit_view') }}">Журнал действий</a></nav></header>
 <main>
   {% with messages = get_flashed_messages(with_categories=true) %}
     {% for category, message in messages %}<p class="message {{ category }}">{{ message }}</p>{% endfor %}
