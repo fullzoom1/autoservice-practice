@@ -28,6 +28,10 @@ def main():
         page.screenshot(path="artifacts/orders.png", full_page=True)
         page.goto(f"{BASE_URL}/masters", wait_until="networkidle")
         page.screenshot(path="artifacts/masters.png", full_page=True)
+        page.goto(f"{BASE_URL}/analytics", wait_until="networkidle")
+        page.screenshot(path="artifacts/analytics.png", full_page=True)
+        page.goto(f"{BASE_URL}/audit", wait_until="networkidle")
+        page.screenshot(path="artifacts/audit.png", full_page=True)
         browser.close()
 
 
