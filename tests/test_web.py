@@ -14,7 +14,7 @@ def test_flask_empty_state_and_navigation(tmp_path, monkeypatch):
 
     response = client.get("/orders")
     assert response.status_code == 200
-    assert "Заявок пока нет" in response.get_data(as_text=True)
+    assert "По заданным условиям ничего не найдено" in response.get_data(as_text=True)
     assert client.get("/masters").status_code == 200
 
 
