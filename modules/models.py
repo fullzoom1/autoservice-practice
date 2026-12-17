@@ -1,6 +1,7 @@
 # модели данных: клиент, машина, мастер, услуга, запчасть, заявка
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
+from datetime import datetime, timezone
 import math
 import re
 
@@ -245,8 +246,11 @@ class Order:
     total: Decimal = Decimal("0.00")
     parts_written_off: bool = False
     note: str = ""
+    created_at: str = ""
 
     def __post_init__(self):
+        if not self.created_at:
+            self.created_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
         need_category(self.category)
         self.problem = need_text(self.problem, "описание проблемы")
         if self.status not in STATUSES:
