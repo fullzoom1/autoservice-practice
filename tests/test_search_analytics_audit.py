@@ -30,6 +30,10 @@ def test_search_sorting_empty_results_and_invalid_filters():
     assert desc[0].total >= desc[-1].total
     assert search.search_orders(db, q="строка которой нет") == []
     assert search.search_orders(db, status="Отменена", category="Шиномонтаж") == []
+    import pytest
+    from modules.errors import ValidationError
+    with pytest.raises(ValidationError):
+        search.search_orders(db, min_total="NaN")
 
 
 def test_analytics_calculates_metrics_and_groupings_from_storage():
