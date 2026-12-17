@@ -101,3 +101,20 @@ CREATE TABLE order_parts (
 CREATE INDEX idx_orders_status ON orders(status);
 CREATE INDEX idx_orders_master ON orders(master_id);
 CREATE INDEX idx_cars_client   ON cars(client_id);
+
+
+-- Журнал действий (в приложении JSON Storage; таблица описывает реляционный вариант).
+CREATE TABLE audit_log (
+    id          BIGSERIAL PRIMARY KEY,
+    occurred_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    action      VARCHAR(40) NOT NULL,
+    entity      VARCHAR(40) NOT NULL,
+    entity_id   VARCHAR(80),
+    result      VARCHAR(20) NOT NULL CHECK (result IN ('success', 'error')),
+    username    VARCHAR(120),
+    before_data JSONB NOT NULL DEFAULT '{}'::jsonb,
+    after_data  JSONB NOT NULL DEFAULT '{}'::jsonb,
+    details     TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX idx_audit_occurred_at ON audit_log(occurred_at);
+CREATE INDEX idx_audit_entity ON audit_log(entity, entity_id);
