@@ -115,6 +115,18 @@ def create_app(storage=None):
         writer.writerow(["Категория", "Количество заявок", "Выручка, руб.", "Часы"])
         for row in report["categories"]:
             writer.writerow([row["name"], row["orders"], row["revenue"], row["hours"]])
+        writer.writerow([])
+        writer.writerow(["Статус", "Количество заявок"])
+        for row in report["statuses"]:
+            writer.writerow([row["name"], row["count"]])
+        writer.writerow([])
+        writer.writerow(["Популярные услуги", "Количество", "Часы", "Выручка, руб."])
+        for row in report["popular_services"]:
+            writer.writerow([row["name"], row["count"], row["hours"], row["revenue"]])
+        writer.writerow([])
+        writer.writerow(["Мастер", "Активные заявки", "Загрузка, ч", "Лимит, ч"])
+        for row in report["masters"]:
+            writer.writerow([row["name"], row["orders"], row["hours"], row["limit"]])
         return Response("\ufeff" + output.getvalue(), content_type="text/csv; charset=utf-8",
                         headers={"Content-Disposition": "attachment; filename=autoservice_analytics.csv"})
 
