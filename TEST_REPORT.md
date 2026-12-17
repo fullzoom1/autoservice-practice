@@ -59,4 +59,4 @@ python -m pytest -v
 - сохранение журнала действий после записи и повторной загрузки JSON;
 - HTTP-представления аналитики и журнала, экспорт заявок и аналитического CSV с кириллическими заголовками.
 
-**Результат GitHub Actions:** `68 passed in 0.47s` (Python 3.12, pytest 8.3.2). Workflow run: [#21](https://github.com/fullzoom1/autoservice-practice/actions/runs/50082159314). Проверка pytest завершилась успешно; генерация скриншотов в этом запуске ещё выполнялась на момент обновления отчёта.
+**Результат GitHub Actions:** `68 passed in 0.47s` (Python 3.12, pytest 8.3.2). Workflow run: [#21](https://github.com/fullzoom1/autoservice-practice/actions/runs/50082159314). Оба задания workflow завершились успешно: pytest и генерация четырёх скриншотов (заявки, мастера, аналитика, журнал). Скриншоты опубликованы в `artifacts/` и как CI-артефакт `autoservice-ui-screenshots`.
