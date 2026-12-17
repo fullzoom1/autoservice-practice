@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Аналитика автосервиса</h2>
+<section class="panel">
+  <form method="get" class="filters">
+    <label>Период с<input type="date" name="date_from" value="{{ report.period_from }}"></label>
+    <label>Период по<input type="date" name="date_to" value="{{ report.period_to }}"></label>
+    <div class="filter-actions"><button>Обновить отчёт</button><a class="button secondary" href="{{ url_for('analytics_view') }}">За всё время</a><a class="button" href="{{ url_for('export_analytics', date_from=report.period_from, date_to=report.period_to) }}">Экспорт отчёта CSV</a></div>
+  </form>
+  <p class="muted">Показатели пересчитываются по текущим данным хранилища при каждом открытии страницы.</p>
+</section>
+<section class="metrics">
+  <div class="metric"><span>Всего заявок</span><strong>{{ report.total_orders }}</strong></div>
+  <div class="metric"><span>Выдано</span><strong>{{ report.issued_orders }}</strong></div>
+  <div class="metric"><span>В работе / согласовании</span><strong>{{ report.active_orders }}</strong></div>
+  <div class="metric"><span>Отменено</span><strong>{{ report.cancelled_orders }}</strong></div>
+  <div class="metric"><span>Выручка</span><strong>{{ report.revenue }} ₽</strong></div>
+  <div class="metric"><span>Средний чек</span><strong>{{ report.average_check }} ₽</strong></div>
+  <div class="metric"><span>Трудоёмкость</span><strong>{{ report.work_hours }} ч</strong></div>
+  <div class="metric"><span>Стоимость остатков склада</span><strong>{{ report.stock_value }} ₽</strong></div>
+</section>
+<section class="panels chart-panels">
+  <div class="panel">
+    <h3>Заявки по категориям</h3>
+    {% if report.categories %}
+      {% for row in report.categories %}
+      <div class="bar-row"><span>{{ row.name }}</span><div class="bar-track"><div class="bar-fill" style="width: {{ (row.orders / report.total_orders * 100) if report.total_orders else 0 }}%"></div></div><b>{{ row.orders }}</b></div>
+      {% endfor %}
+    {% else %}<p class="empty">Нет заявок за выбранный период.</p>{% endif %}
+  </div>
+  <div class="panel">
+    <h3>Распределение по статусам</h3>
+    {% if report.statuses %}
+      {% for row in report.statuses %}
+      <div class="bar-row"><span>{{ row.name }}</span><div class="bar-track"><div class="bar-fill alt" style="width: {{ (row.count / report.total_orders * 100) if report.total_orders else 0 }}%"></div></div><b>{{ row.count }}</b></div>
+      {% endfor %}
+    {% else %}<p class="empty">Нет данных для диаграммы.</p>{% endif %}
+  </div>
+</section>
+<section class="panels">
+  <div class="panel">
+    <h3>Категории работ</h3>
+    {% if report.categories %}<table><thead><tr><th>Категория</th><th>Заявки</th><th>Часы</th><th>Выручка</th></tr></thead><tbody>{% for row in report.categories %}<tr><td>{{ row.name }}</td><td>{{ row.orders }}</td><td>{{ row.hours }}</td><td>{{ row.revenue }} ₽</td></tr>{% endfor %}</tbody></table>{% else %}<p class="empty">Нет данных.</p>{% endif %}
+  </div>
+  <div class="panel">
+    <h3>Популярность услуг</h3>
+    {% if report.popular_services %}<table><thead><tr><th>Услуга</th><th>Заказов</th><th>Часы</th></tr></thead><tbody>{% for row in report.popular_services[:8] %}<tr><td>{{ row.name }}</td><td>{{ row.count }}</td><td>{{ row.hours }}</td></tr>{% endfor %}</tbody></table>{% else %}<p class="empty">Нет услуг за период.</p>{% endif %}
+  </div>
+</section>
+<section class="panel">
+  <h3>Загрузка мастеров</h3>
+  {% if report.masters %}<table><thead><tr><th>Мастер</th><th>Активных заявок</th><th>Загрузка</th><th>Лимит</th></tr></thead><tbody>{% for row in report.masters %}<tr><td>{{ row.name }}</td><td>{{ row.orders }}</td><td>{{ row.hours }} ч</td><td>{{ row.limit }} ч</td></tr>{% endfor %}</tbody></table>{% else %}<p class="empty">Нет мастеров.</p>{% endif %}
+</section>
+{% endblock %}
