@@ -47,6 +47,7 @@ class Storage:
         self.services = {}
         self.parts = {}
         self.orders = {}
+        self.audit_log = []
         self.counters = {name: 0 for name in TABLES}
 
     # новый id для таблицы
@@ -90,7 +91,7 @@ class Storage:
             raise
 
     def save(self, path):
-        data = {"counters": self.counters}
+        data = {"counters": self.counters, "audit_log": self.audit_log}
         for table in TABLES:
             data[table] = [asdict(item) for item in getattr(self, table).values()]
         folder = os.path.dirname(path)
@@ -105,6 +106,7 @@ class Storage:
             data = json.load(f)
         db = Storage()
         db.counters = data["counters"]
+        db.audit_log = data.get("audit_log", [])
         for d in data["clients"]:
             db.clients[d["id"]] = Client(**d)
         for d in data["cars"]:
