@@ -45,8 +45,12 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add artifacts/orders.png artifacts/masters.png artifacts/analytics.png artifacts/audit.png
-          git commit -m "КТ5: добавить скриншоты интерфейса"
-          git push origin "HEAD:${GITHUB_REF_NAME}"
+          if ! git diff --cached --quiet; then
+            git commit -m "Поиск и аналитика: обновить скриншоты интерфейса"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          else
+            echo "Скриншоты не изменились."
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: autoservice-ui-screenshots
