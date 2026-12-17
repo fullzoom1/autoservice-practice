@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Журнал действий</h2>
+<section class="panel">
+  <form method="get" class="filters">
+    <label>Тип действия<select name="action"><option value="">Все действия</option>{% for value in ['create','update','assign_master','start_work','cancel'] %}<option value="{{ value }}" {% if request.args.get('action') == value %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></label>
+    <label>Объект<select name="entity"><option value="">Все объекты</option>{% for value in ['client','car','order'] %}<option value="{{ value }}" {% if request.args.get('entity') == value %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></label>
+    <label>Результат<select name="result"><option value="">Любой</option><option value="success" {% if request.args.get('result') == 'success' %}selected{% endif %}>Успешно</option><option value="error" {% if request.args.get('result') == 'error' %}selected{% endif %}>Ошибка</option></select></label>
+    <label>Поиск<input name="q" value="{{ request.args.get('q','') }}" placeholder="ID, пользователь, подробности"></label>
+    <div class="filter-actions"><button>Фильтровать</button><a class="button secondary" href="{{ url_for('audit_view') }}">Сбросить</a></div>
+  </form>
+  <p class="result-count">Записей в журнале: <strong>{{ events|length }}</strong></p>
+</section>
+{% if events %}
+<table><thead><tr><th>Дата и время</th><th>Действие</th><th>Объект / ID</th><th>Результат</th><th>Пользователь</th><th>Изменения / детали</th></tr></thead><tbody>
+{% for event in events %}
+<tr><td>{{ event.timestamp }}</td><td>{{ event.action }}</td><td>{{ event.entity }} / {{ event.entity_id or '—' }}</td><td>{{ 'Успешно' if event.result == 'success' else 'Ошибка' }}</td><td>{{ event.user }}</td><td>
+{% if event.before %}<small>Было: {{ event.before }}</small><br>{% endif %}
+{% if event.after %}<small>Стало: {{ event.after }}</small><br>{% endif %}
+{% if event.details %}<small>{{ event.details }}</small>{% endif %}
+</td></tr>
+{% endfor %}
+</tbody></table>
+{% else %}<p class="empty">Записей пока нет. После операций с заявками и справочниками они появятся здесь.</p>{% endif %}
+{% endblock %}
