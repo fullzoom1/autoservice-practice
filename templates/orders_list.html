@@ -1,26 +1,45 @@
 {% extends "base.html" %}
 {% block content %}
-<h2>Заявки</h2>
-<form method="get" class="inline"><label>Статус <select name="status"><option value="">Все</option>{% for s in statuses %}<option value="{{ s }}" {% if request.args.get('status') == s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></label><button>Фильтровать</button></form>
+<h2>Заявки автосервиса</h2>
+<section class="panel">
+  <h3>Поиск, фильтрация и сортировка</h3>
+  <form method="get" action="{{ url_for('orders_view') }}" class="filters">
+    <label class="wide">Поиск по номеру, клиенту, телефону, автомобилю, проблеме, мастеру или услуге
+      <input name="q" value="{{ filters.q }}" placeholder="Например: Иванов, А123ВС777, двигатель">
+    </label>
+    <label>Статус<select name="status"><option value="">Все статусы</option>{% for s in statuses %}<option value="{{ s }}" {% if filters.status == s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></label>
+    <label>Категория<select name="category"><option value="">Все категории</option>{% for c in categories %}<option value="{{ c }}" {% if filters.category == c %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
+    <label>Мастер<select name="master_id"><option value="">Любой мастер</option>{% for m in masters %}<option value="{{ m.id }}" {% if filters.master_id == m.id|string %}selected{% endif %}>{{ m.full_name }}</option>{% endfor %}</select></label>
+    <label>Клиент<select name="client_id"><option value="">Любой клиент</option>{% for c in clients %}<option value="{{ c.id }}" {% if filters.client_id == c.id|string %}selected{% endif %}>{{ c.full_name }}</option>{% endfor %}</select></label>
+    <label>Создана с<input type="date" name="date_from" value="{{ filters.date_from }}"></label>
+    <label>Создана по<input type="date" name="date_to" value="{{ filters.date_to }}"></label>
+    <label>Сумма от, ₽<input type="number" step="0.01" min="0" name="min_total" value="{{ filters.min_total }}"></label>
+    <label>Сумма до, ₽<input type="number" step="0.01" min="0" name="max_total" value="{{ filters.max_total }}"></label>
+    <label>Сортировать по<select name="sort_by">{% for value,label in [('id','Номер'),('created_at','Дате'),('status','Статусу'),('category','Категории'),('total','Сумме'),('hours','Часам')] %}<option value="{{ value }}" {% if filters.sort_by == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <label>Направление<select name="direction"><option value="asc" {% if filters.direction != 'desc' %}selected{% endif %}>По возрастанию</option><option value="desc" {% if filters.direction == 'desc' %}selected{% endif %}>По убыванию</option></select></label>
+    <div class="filter-actions"><button>Применить</button><a class="button secondary" href="{{ url_for('orders_view') }}">Сбросить фильтры</a><a class="button" href="{{ url_for('export_orders', **filters) }}">Экспорт CSV</a></div>
+  </form>
+  <p class="result-count">Найдено записей: <strong>{{ orders|length }}</strong></p>
+</section>
 {% if orders %}
-<table><thead><tr><th>№</th><th>Клиент / авто</th><th>Категория</th><th>Проблема</th><th>Статус</th><th>Смета</th><th>Действия</th></tr></thead><tbody>
+<table><thead><tr><th>№ / дата</th><th>Клиент / авто</th><th>Категория</th><th>Проблема</th><th>Статус</th><th>Мастер</th><th>Смета</th><th>Действия</th></tr></thead><tbody>
 {% for o in orders %}
-<tr><td>{{ o.id }}</td><td>{{ client_map[o.client_id].full_name }} / {{ car_map[o.car_id].plate }}</td><td>{{ o.category }}</td><td>{{ o.problem }}</td><td>{{ o.status }}</td><td>{{ o.total }} ₽</td><td>
+<tr><td>{{ o.id }}<br><small>{{ o.created_at[:10] }}</small></td><td>{{ client_map[o.client_id].full_name }} / {{ car_map[o.car_id].plate }}</td><td>{{ o.category }}</td><td>{{ o.problem }}</td><td>{{ o.status }}</td><td>{{ masters|selectattr('id','equalto',o.master_id)|map(attribute='full_name')|first if o.master_id else '—' }}</td><td>{{ o.total }} ₽</td><td>
 {% if o.status == 'Новая' %}
 <form method="post" action="{{ url_for('edit_order', order_id=o.id) }}"><input name="problem" value="{{ o.problem }}" required><button>Изменить описание</button></form>
 <form method="post" action="{{ url_for('assign_order', order_id=o.id) }}"><button>Назначить мастера</button></form>
 {% elif o.status == 'Ожидает согласования' %}
 <form method="post" action="{{ url_for('start_order', order_id=o.id) }}"><button>Начать работу</button></form>
-<form method="post" action="{{ url_for('cancel_order_view', order_id=o.id) }}"><button class="danger">Отменить</button></form>
+<form method="post" action="{{ url_for('cancel_order_view', order_id=o.id) }}" onsubmit="return confirm('Отменить заявку?');"><button class="danger">Отменить</button></form>
 {% elif o.status == 'В работе' %}
-<form method="post" action="{{ url_for('cancel_order_view', order_id=o.id) }}"><button class="danger">Отменить</button></form>
+<form method="post" action="{{ url_for('cancel_order_view', order_id=o.id) }}" onsubmit="return confirm('Отменить заявку? Списанные детали не вернутся автоматически.');"><button class="danger">Отменить</button></form>
 {% endif %}
 </td></tr>{% endfor %}
 </tbody></table>
-{% else %}<p class="empty">Заявок пока нет. Создайте первую заявку ниже.</p>{% endif %}
+{% else %}<p class="empty">По заданным условиям ничего не найдено. Измените запрос или сбросьте фильтры.</p>{% endif %}
 <section class="panels">
 <div class="panel"><h3>Новый клиент</h3><form method="post" action="{{ url_for('create_client') }}"><label>ФИО<input name="full_name" required></label><label>Телефон<input name="phone" required placeholder="+79991234567"></label><button>Создать клиента</button></form></div>
 <div class="panel"><h3>Новый автомобиль</h3>{% if clients %}<form method="post" action="{{ url_for('create_car') }}"><label>Клиент<select name="client_id">{% for c in clients %}<option value="{{ c.id }}">{{ c.full_name }}</option>{% endfor %}</select></label><label>Марка<input name="brand" required></label><label>Модель<input name="model" required></label><label>Госномер<input name="plate" required></label><button>Добавить авто</button></form>{% else %}<p>Сначала добавьте клиента.</p>{% endif %}</div>
-<div class="panel"><h3>Новая заявка</h3>{% if clients and cars %}<form method="post" action="{{ url_for('create_order_view') }}"><label>Клиент<select name="client_id">{% for c in clients %}<option value="{{ c.id }}">{{ c.full_name }}</option>{% endfor %}</select></label><label>Автомобиль<select name="car_id">{% for c in cars %}<option value="{{ c.id }}">{{ c.plate }} (клиент {{ c.client_id }})</option>{% endfor %}</select></label><label>Категория<select name="category"><option>ТО</option><option>Двигатель</option><option>Электрика</option><option>Ходовая</option><option>Кузов</option><option>Шиномонтаж</option></select></label><label>Услуга (необязательно)<select name="service_id"><option value="">Без услуги</option>{% for s in services %}<option value="{{ s.id }}">{{ s.name }} — {{ s.category }}</option>{% endfor %}</select></label><label>Описание<input name="problem" required></label><button>Создать заявку</button></form>{% else %}<p>Добавьте клиента и автомобиль, чтобы оформить заявку.</p>{% endif %}</div>
+<div class="panel"><h3>Новая заявка</h3>{% if clients and cars %}<form method="post" action="{{ url_for('create_order_view') }}"><label>Клиент<select name="client_id">{% for c in clients %}<option value="{{ c.id }}">{{ c.full_name }}</option>{% endfor %}</select></label><label>Автомобиль<select name="car_id">{% for c in cars %}<option value="{{ c.id }}">{{ c.plate }} (клиент {{ c.client_id }})</option>{% endfor %}</select></label><label>Категория<select name="category">{% for c in categories %}<option>{{ c }}</option>{% endfor %}</select></label><label>Услуга (необязательно)<select name="service_id"><option value="">Без услуги</option>{% for s in services %}<option value="{{ s.id }}">{{ s.name }} — {{ s.category }}</option>{% endfor %}</select></label><label>Описание<input name="problem" required></label><button>Создать заявку</button></form>{% else %}<p>Добавьте клиента и автомобиль, чтобы оформить заявку.</p>{% endif %}</div>
 </section>
 {% endblock %}
