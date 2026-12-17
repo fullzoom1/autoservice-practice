@@ -4,7 +4,7 @@ import sys
 import config
 from modules.errors import AppError
 from modules import orders, estimate, dispatcher
-from demo_data import make_demo_data
+from demo_data import make_demo_data, make_analytics_demo_data
 from modules.db import Storage
 
 
@@ -54,7 +54,12 @@ def main():
         demo.main()
         return
 
-    if "--seed-demo" in sys.argv:
+    if "--seed-analytics-demo" in sys.argv:
+        db = make_analytics_demo_data()
+        db.save(config.DATA_FILE)
+        print(f"создано демонстрационных заявок: {len(db.orders)}")
+        return
+    elif "--seed-demo" in sys.argv:
         db = make_demo_data()
         db.save(config.DATA_FILE)
     elif __import__("os").path.exists(config.DATA_FILE):
