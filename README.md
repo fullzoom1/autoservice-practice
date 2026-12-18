@@ -125,4 +125,4 @@ python -m pytest -v
 | `TEST_REPORT.md` | отчёт о тестировании |
 | `CHANGELOG.md` | история изменений |
 
-Ветки этапов: `feature/stages-1-2` (КТ3–КТ5) и `feature/search-analytics-export-audit` (поиск, аналитика, экспорт, аудит).
+Ветки этапов: `feature/stages-1-2` (КТ1–КТ2), `feature/stages-3-5` (КТ1–КТ5), `feature/search-analytics-export-audit` (КТ1–КТ5 и новые модули).
