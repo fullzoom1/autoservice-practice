@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="auth-wrap"><div class="auth-card">
+<div class="eyebrow">AUTO SERVICE · WORKSPACE</div><h2>Вход в систему</h2><p class="muted">Введите логин и пароль, чтобы продолжить работу.</p>
+<form method="post" class="auth-form"><label>Логин<input name="username" autocomplete="username" required autofocus></label><label>Пароль<input type="password" name="password" autocomplete="current-password" required></label><button type="submit">Войти в систему</button></form>
+<p class="hint">Первый вход администратора: <b>admin</b> / <b>Admin123!</b>. После входа рекомендуется изменить пароль в профиле.</p>
+</div></section>
+{% endblock %}
