@@ -16,3 +16,29 @@ button{background:var(--accent);color:white;border:1px solid var(--accent);curso
 .auth-wrap{min-height:65vh;display:grid;place-items:center}.auth-card{width:min(100%,440px);padding:34px;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}.auth-card h2{margin:8px 0}.auth-form{margin:22px 0}.eyebrow{font-size:.7rem;letter-spacing:.16em;font-weight:800;color:var(--accent);text-transform:uppercase}.hint{font-size:.82rem;color:var(--muted);line-height:1.55}.page-heading{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:20px}.page-heading h2{margin:6px 0}.page-heading p{margin:0}.section-top{display:flex;align-items:center;justify-content:space-between;gap:16px}.search-inline{display:flex;gap:8px;align-items:center}.search-inline input{min-width:220px}.compact-form{display:grid;grid-template-columns:1fr;gap:7px;min-width:150px}.status-pill{display:inline-block;padding:5px 9px;border-radius:20px;font-size:.78rem;font-weight:700}.status-pill.active{background:#e2f4e9;color:#28734f}.status-pill.blocked{background:#fce8e6;color:#a43e37}.actions-cell{min-width:145px}.actions-cell form{margin:8px 0}.notification-list{display:grid;gap:11px}.notification-item{display:flex;align-items:center;gap:15px;padding:17px;background:#fff;border:1px solid var(--line);border-radius:12px}.notification-item.unread{border-left:4px solid var(--accent);background:#f7fcfb}.notification-icon{display:grid;place-items:center;flex:0 0 34px;height:34px;border-radius:50%;background:var(--accent-pale);color:var(--accent);font-weight:900}.notification-body{flex:1}.notification-title{font-weight:750}.notification-body p{margin:5px 0;color:#53676b}.notification-body small{font-size:.76rem}.notification-item form{margin:0}.table-wrap{overflow-x:auto}
 @media(max-width:900px){header{gap:12px;flex-wrap:wrap}.account-menu{margin-left:auto}.page-heading,.section-top{align-items:flex-start;flex-direction:column}.search-inline{width:100%}.search-inline input{min-width:0;flex:1}}
 @media(max-width:600px){.auth-card{padding:23px}.account-menu{width:100%;margin:8px 0 0}.notification-item{align-items:flex-start;flex-wrap:wrap}.notification-item form{margin-left:48px}}
+
+
+/* Типографика: спокойный интерфейс без стандартного системного вида. */
+:root {
+  font-family: "PT Sans", "Segoe UI", Tahoma, sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+body, input, select, textarea, button {
+  font-family: "PT Sans", "Segoe UI", Tahoma, sans-serif;
+}
+h1, h2, h3, .brand, .metric strong, .notification-title, .eyebrow {
+  font-family: "Manrope", "Segoe UI", sans-serif;
+}
+header h1, h2 {
+  letter-spacing: -0.035em;
+}
+h2 {
+  font-weight: 700;
+}
+h3 {
+  font-weight: 700;
+}
+nav a, button, .button, .role-label, .status-pill, th {
+  font-family: "Manrope", "Segoe UI", sans-serif;
+}
