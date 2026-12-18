@@ -135,6 +135,9 @@ CREATE TABLE users (
 );
 CREATE INDEX idx_users_role ON users(role);
 
+-- Связь аудита с учётной записью, когда событие выполнено авторизованным пользователем.
+ALTER TABLE audit_log ADD COLUMN user_id BIGINT REFERENCES users(id);
+
 -- Персональные уведомления с хранением статуса прочтения.
 CREATE TABLE notifications (
     id          BIGSERIAL PRIMARY KEY,
