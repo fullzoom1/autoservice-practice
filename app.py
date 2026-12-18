@@ -2,13 +2,13 @@
 import csv
 import io
 import os
-from flask import Flask, flash, redirect, render_template, request, url_for, Response
+from flask import Flask, flash, redirect, render_template, request, url_for, Response, session, g, abort
 
 import config
 from modules import directories, orders, dispatcher, estimate, search, analytics, audit
 from modules.db import Storage
 from modules.errors import AppError
-from modules.models import need_text, CATEGORIES, STATUSES
+from modules.models import need_text, CATEGORIES, STATUSES\nfrom modules import accounts, notifications
 
 
 def create_app(storage=None):
@@ -31,7 +31,7 @@ def create_app(storage=None):
 
     def filtered_orders():
         try:
-            return search.search_orders(db(), **order_filters())
+            return scoped_orders()
         except AppError as exc:
             flash(str(exc), "error")
             return []
@@ -144,7 +144,7 @@ def create_app(storage=None):
     def create_client():
         try:
             client = directories.add_client(db(), request.form.get("full_name", ""), request.form.get("phone", ""))
-            audit.record(db(), "create", "client", client.id, after={"full_name": client.full_name, "phone": client.phone})
+            record_audit( "create", "client", client.id, after={"full_name": client.full_name, "phone": client.phone})
             persist()
             flash(f"Клиент «{client.full_name}» создан.", "success")
         except AppError as exc:
@@ -253,7 +253,181 @@ def create_app(storage=None):
     def masters_view():
         return render_template("masters.html", masters=dispatcher.master_report(db()))
 
-    @app.errorhandler(404)
+
+    @app.route("/login", methods=["GET", "POST"])
+    def login():
+        if request.method == "POST":
+            user = accounts.authenticate(app.config["AUTH_DB"], request.form.get("username"),
+                                         request.form.get("password"))
+            if not user:
+                flash("Неверный логин или пароль. Возможно, учётная запись заблокирована.", "error")
+            else:
+                session.clear()
+                session["user_id"] = user["id"]
+                record_audit("login", "user", user["id"], after={"username": user["username"]}, user=user["username"])
+                target = request.args.get("next", "")
+                if not target.startswith("/") or target.startswith("//"):
+                    target = url_for("orders_view")
+                return redirect(target)
+        return render_template("login.html")
+
+    @app.post("/logout")
+    def logout():
+        actor = current_user()
+        if actor:
+            record_audit("logout", "user", actor["id"], user=actor["username"])
+        session.clear()
+        flash("Вы вышли из учётной записи.", "success")
+        return redirect(url_for("login"))
+
+    @app.route("/profile", methods=["GET", "POST"])
+    def profile():
+        actor = current_user()
+        if request.method == "POST":
+            try:
+                updated = accounts.update_profile(app.config["AUTH_DB"], actor["id"],
+                                                  request.form.get("display_name"), request.form.get("username"))
+                record_audit("profile_update", "user", actor["id"], after={"username": updated["username"]})
+                flash("Профиль обновлён.", "success")
+                return redirect(url_for("profile"))
+            except ValueError as exc:
+                flash(str(exc), "error")
+        return render_template("profile.html", user=accounts.get_user(app.config["AUTH_DB"], actor["id"]))
+
+    @app.post("/profile/password")
+    def profile_password():
+        try:
+            accounts.change_password(app.config["AUTH_DB"], current_user()["id"],
+                                     request.form.get("old_password"), request.form.get("new_password"))
+            record_audit("password_change", "user", current_user()["id"])
+            flash("Пароль успешно изменён.", "success")
+        except ValueError as exc:
+            flash(str(exc), "error")
+        return redirect(url_for("profile"))
+
+    @app.get("/notifications")
+    def notifications_view():
+        items = notifications.list_for_user(app.config["AUTH_DB"], current_user()["id"])
+        return render_template("notifications.html", items=items)
+
+    @app.post("/notifications/read-all")
+    def notifications_read_all():
+        notifications.mark_all_read(app.config["AUTH_DB"], current_user()["id"])
+        flash("Все уведомления отмечены как прочитанные.", "success")
+        return redirect(url_for("notifications_view"))
+
+    @app.post("/notifications/<int:notification_id>/read")
+    def notification_read(notification_id):
+        notifications.mark_read(app.config["AUTH_DB"], current_user()["id"], notification_id)
+        return redirect(url_for("notifications_view"))
+
+    @app.route("/admin/users", methods=["GET", "POST"])
+    def admin_users():
+        auth_db = app.config["AUTH_DB"]
+        if request.method == "POST":
+            try:
+                role = request.form.get("role")
+                linked_id = request.form.get("linked_id") or None
+                linked_id = int(linked_id) if linked_id else None
+                user = accounts.create_user(auth_db, request.form.get("username"), request.form.get("password"),
+                                            request.form.get("display_name"), role, linked_id)
+                record_audit("user_create", "user", user["id"], after={"username": user["username"], "role": role})
+                flash(f"Учётная запись {user['username']} создана.", "success")
+            except (ValueError, TypeError) as exc:
+                flash(str(exc), "error")
+        users = accounts.list_users(auth_db, request.args.get("q", ""))
+        stats = accounts.user_stats(auth_db)
+        return render_template("admin_users.html", users=users, stats=stats, roles=accounts.ROLES,
+                               masters=list(db().masters.values()), clients=list(db().clients.values()),
+                               query=request.args.get("q", ""))
+
+    @app.post("/admin/users/<int:user_id>/role")
+    def admin_user_role(user_id):
+        try:
+            role = request.form.get("role")
+            linked_id = request.form.get("linked_id") or None
+            accounts.update_role(app.config["AUTH_DB"], user_id, role, int(linked_id) if linked_id else None)
+            record_audit("user_role_change", "user", user_id, after={"role": role})
+            flash("Роль пользователя обновлена.", "success")
+        except (ValueError, TypeError) as exc:
+            flash(str(exc), "error")
+        return redirect(url_for("admin_users"))
+
+    @app.post("/admin/users/<int:user_id>/block")
+    def admin_user_block(user_id):
+        try:
+            blocked = request.form.get("blocked") == "1"
+            accounts.set_blocked(app.config["AUTH_DB"], user_id, blocked, current_user()["id"])
+            record_audit("user_block" if blocked else "user_unblock", "user", user_id)
+            flash("Учётная запись заблокирована." if blocked else "Учётная запись разблокирована.", "success")
+        except ValueError as exc:
+            flash(str(exc), "error")
+        return redirect(url_for("admin_users"))
+
+    @app.get("/admin/users/<int:user_id>/activity")
+    def admin_user_activity(user_id):
+        target = accounts.get_user(app.config["AUTH_DB"], user_id)
+        if not target:
+            abort(404)
+        events = [event for event in reversed(db().audit_log)
+                  if event.get("user") in (target["username"], target["display_name"])]
+        return render_template("user_activity.html", target=target, events=events[:300])
+
+    @app.context_processor
+    def inject_user_context():
+        actor = current_user()
+        return {"current_user": actor,
+                "unread_notifications": notifications.unread_count(app.config["AUTH_DB"], actor["id"]) if actor else 0}
+
+    @app.before_request
+    def enforce_authentication_and_roles():
+        if request.endpoint in ("login", "static") or request.endpoint is None:
+            return
+        user_id = session.get("user_id")
+        if not user_id:
+            return redirect(url_for("login", next=request.full_path))
+        actor = accounts.get_user(app.config["AUTH_DB"], user_id)
+        if not actor or actor["is_blocked"]:
+            session.clear()
+            flash("Учётная запись недоступна. Обратитесь к администратору.", "error")
+            return redirect(url_for("login"))
+        g.current_user = actor
+        role = actor["role"]
+        endpoint = request.endpoint
+        admin_only = {"analytics_view", "export_analytics", "audit_view", "admin_users",
+                      "admin_user_role", "admin_user_block", "admin_user_activity",
+                      "create_client", "create_car", "assign_order", "cancel_order_view"}
+        if endpoint in admin_only and role != "admin":
+            abort(403)
+        if endpoint == "masters_view" and role not in ("admin", "master"):
+            abort(403)
+        if endpoint == "start_order" and role not in ("admin", "master"):
+            abort(403)
+        if endpoint == "create_order_view" and role not in ("admin", "client"):
+            abort(403)
+        allowed = {"index", "orders_view", "export_orders", "masters_view", "start_order",
+                   "create_order_view", "profile", "profile_password", "notifications_view",
+                   "notifications_read_all", "notification_read", "logout", "analytics_view",
+                   "export_analytics", "audit_view", "admin_users", "admin_user_role",
+                   "admin_user_block", "admin_user_activity", "create_client", "create_car",
+                   "edit_order", "assign_order", "cancel_order_view"}
+        if role != "admin" and endpoint not in allowed:
+            abort(403)
+        if role == "master" and endpoint in {"edit_order", "assign_order", "cancel_order_view", "create_order_view"}:
+            abort(403)
+        if role == "client" and endpoint in {"edit_order", "assign_order", "start_order", "cancel_order_view",
+                                             "create_client", "create_car"}:
+            abort(403)
+        order_id = (request.view_args or {}).get("order_id")
+        if order_id is not None and role != "admin":
+            order = db().orders.get(order_id)
+            if not order:
+                abort(404)
+            if role == "client" and order.client_id != actor["linked_id"]:
+                abort(404)
+            if role == "master" and order.master_id != actor["linked_id"]:
+                abort(404)
+\n    @app.errorhandler(404)
     def not_found(_error):
         flash("Запрошенная запись или страница не найдена.", "error")
         return redirect(url_for("orders_view"))
