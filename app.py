@@ -174,7 +174,7 @@ def create_app(storage=None):
             persist()
             flash(f"Клиент «{client.full_name}» создан.", "success")
         except AppError as exc:
-            audit.record(db(), "create", "client", result="error", details=str(exc))
+            record_audit( "create", "client", result="error", details=str(exc))
             persist()
             flash(str(exc), "error")
         return redirect(url_for("orders_view"))
@@ -184,11 +184,11 @@ def create_app(storage=None):
         try:
             car = directories.add_car(db(), int(request.form["client_id"]), request.form.get("brand", ""),
                                       request.form.get("model", ""), request.form.get("plate", ""))
-            audit.record(db(), "create", "car", car.id, after={"plate": car.plate, "client_id": car.client_id})
+            record_audit( "create", "car", car.id, after={"plate": car.plate, "client_id": car.client_id})
             persist()
             flash(f"Автомобиль {car.plate} добавлен.", "success")
         except (AppError, ValueError, KeyError) as exc:
-            audit.record(db(), "create", "car", result="error", details=str(exc))
+            record_audit( "create", "car", result="error", details=str(exc))
             persist()
             flash(str(exc) or "Проверьте данные автомобиля.", "error")
         return redirect(url_for("orders_view"))
@@ -206,14 +206,14 @@ def create_app(storage=None):
             service_id = request.form.get("service_id")
             if service_id:
                 orders.add_service(db(), order.id, int(service_id))
-            audit.record(db(), "create", "order", order.id,
+            record_audit( "create", "order", order.id,
                          after={"status": order.status, "category": order.category, "problem": order.problem})
             notifications.notify_role(app.config["AUTH_DB"], "admin", "order_created",
                                       "Новая заявка", f"Создана заявка №{order.id}.", "order", order.id)
             persist()
             flash(f"Заявка №{order.id} создана.", "success")
         except (AppError, ValueError, KeyError) as exc:
-            audit.record(db(), "create", "order", result="error", details=str(exc))
+            record_audit( "create", "order", result="error", details=str(exc))
             persist()
             flash(str(exc) or "Проверьте данные заявки.", "error")
         return redirect(url_for("orders_view"))
@@ -226,11 +226,11 @@ def create_app(storage=None):
             if not order.is_editable():
                 raise AppError("Редактировать можно только новую заявку.")
             order.problem = need_text(request.form.get("problem", ""), "описание проблемы")
-            audit.record(db(), "update", "order", order_id, before=before, after={"problem": order.problem})
+            record_audit( "update", "order", order_id, before=before, after={"problem": order.problem})
             persist()
             flash(f"Заявка №{order_id} обновлена.", "success")
         except AppError as exc:
-            audit.record(db(), "update", "order", order_id, result="error", details=str(exc))
+            record_audit( "update", "order", order_id, result="error", details=str(exc))
             persist()
             flash(str(exc), "error")
         return redirect(url_for("orders_view"))
@@ -241,7 +241,7 @@ def create_app(storage=None):
             order = orders.get_order(db(), order_id)
             before = {"status": order.status, "master_id": order.master_id}
             master = orders.send_to_approval(db(), order_id)
-            audit.record(db(), "assign_master", "order", order_id, before=before,
+            record_audit( "assign_master", "order", order_id, before=before,
                          after={"status": order.status, "master_id": order.master_id})
             notifications.notify_role(app.config["AUTH_DB"], "master", "order_assigned",
                                       "Назначена заявка", f"Вам назначена заявка №{order_id}.", "order", order_id,
@@ -252,7 +252,7 @@ def create_app(storage=None):
             persist()
             flash(f"Назначен мастер: {master.full_name}.", "success")
         except AppError as exc:
-            audit.record(db(), "assign_master", "order", order_id, result="error", details=str(exc))
+            record_audit( "assign_master", "order", order_id, result="error", details=str(exc))
             persist()
             flash(str(exc), "error")
         return redirect(url_for("orders_view"))
@@ -263,11 +263,11 @@ def create_app(storage=None):
             order = orders.get_order(db(), order_id)
             before = {"status": order.status}
             orders.start_work(db(), order_id)
-            audit.record(db(), "start_work", "order", order_id, before=before, after={"status": order.status})
+            record_audit( "start_work", "order", order_id, before=before, after={"status": order.status})
             persist()
             flash("Работы начаты, запчасти списаны со склада.", "success")
         except AppError as exc:
-            audit.record(db(), "start_work", "order", order_id, result="error", details=str(exc))
+            record_audit( "start_work", "order", order_id, result="error", details=str(exc))
             persist()
             flash(str(exc), "error")
         return redirect(url_for("orders_view"))
@@ -278,12 +278,12 @@ def create_app(storage=None):
             order = orders.get_order(db(), order_id)
             before = {"status": order.status, "parts_written_off": order.parts_written_off}
             orders.cancel_order(db(), order_id)
-            audit.record(db(), "cancel", "order", order_id, before=before,
+            record_audit( "cancel", "order", order_id, before=before,
                          after={"status": order.status, "parts_written_off": order.parts_written_off})
             persist()
             flash("Заявка отменена. Списанные детали автоматически не возвращались.", "success")
         except AppError as exc:
-            audit.record(db(), "cancel", "order", order_id, result="error", details=str(exc))
+            record_audit( "cancel", "order", order_id, result="error", details=str(exc))
             persist()
             flash(str(exc), "error")
         return redirect(url_for("orders_view"))
