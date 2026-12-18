@@ -63,7 +63,7 @@ def _valid_username(username):
     username = (username or "").strip()
     if not re.fullmatch(r"[A-Za-zА-Яа-яЁё0-9_.-]{3,32}", username):
         raise ValueError("Логин: от 3 до 32 символов, допустимы буквы, цифры, точка, дефис и _.")
-    return username
+    return username.casefold()
 
 
 def _valid_password(password):
