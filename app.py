@@ -344,6 +344,7 @@ def create_app(storage=None):
                 updated = accounts.update_profile(app.config["AUTH_DB"], actor["id"],
                                                   request.form.get("display_name"), request.form.get("username"))
                 record_audit("profile_update", "user", actor["id"], after={"username": updated["username"]})
+                persist()
                 flash("Профиль обновлён.", "success")
                 return redirect(url_for("profile"))
             except ValueError as exc:
@@ -356,6 +357,7 @@ def create_app(storage=None):
             accounts.change_password(app.config["AUTH_DB"], current_user()["id"],
                                      request.form.get("old_password"), request.form.get("new_password"))
             record_audit("password_change", "user", current_user()["id"])
+            persist()
             flash("Пароль успешно изменён.", "success")
         except ValueError as exc:
             flash(str(exc), "error")
@@ -392,6 +394,7 @@ def create_app(storage=None):
                 user = accounts.create_user(auth_db, request.form.get("username"), request.form.get("password"),
                                             request.form.get("display_name"), role, linked_id)
                 record_audit("user_create", "user", user["id"], after={"username": user["username"], "role": role})
+                persist()
                 flash(f"Учётная запись {user['username']} создана.", "success")
             except (ValueError, TypeError) as exc:
                 flash(str(exc), "error")
@@ -413,6 +416,7 @@ def create_app(storage=None):
                 raise ValueError("Для роли мастера выберите существующего мастера.")
             accounts.update_role(app.config["AUTH_DB"], user_id, role, linked_value)
             record_audit("user_role_change", "user", user_id, after={"role": role})
+            persist()
             flash("Роль пользователя обновлена.", "success")
         except (ValueError, TypeError) as exc:
             flash(str(exc), "error")
@@ -424,6 +428,7 @@ def create_app(storage=None):
             blocked = request.form.get("blocked") == "1"
             accounts.set_blocked(app.config["AUTH_DB"], user_id, blocked, current_user()["id"])
             record_audit("user_block" if blocked else "user_unblock", "user", user_id)
+            persist()
             flash("Учётная запись заблокирована." if blocked else "Учётная запись разблокирована.", "success")
         except ValueError as exc:
             flash(str(exc), "error")
