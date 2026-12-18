@@ -177,7 +177,7 @@ def test_master_sees_only_assigned_orders(tmp_path, monkeypatch):
 
 
 def test_admin_panel_creates_user_and_shows_statistics(tmp_path, monkeypatch):
-    client, auth_path, _ = make_client(tmp_path, monkeypatch)
+    client, auth_path, _ = make_client(tmp_path, monkeypatch, make_analytics_demo_data())
     response = client.post("/admin/users", data={
         "username": "newclient", "password": "StrongPass1!", "display_name": "Новый клиент",
         "role": "client", "linked_id": "1",
