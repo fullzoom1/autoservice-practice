@@ -34,7 +34,10 @@ def create_app(storage=None):
     def record_audit(*args, **kwargs):
         actor = current_user()
         kwargs.setdefault("user", actor["username"] if actor else "system")
-        return audit.record(db(), *args, **kwargs)
+        event = audit.record(db(), *args, **kwargs)
+        if actor:
+            event["user_id"] = actor["id"]
+        return event
 
     def scoped_orders():
         actor = current_user()
@@ -446,7 +449,8 @@ def create_app(storage=None):
         if not target:
             abort(404)
         events = [event for event in reversed(db().audit_log)
-                  if event.get("user") in (target["username"], target["display_name"])]
+                  if event.get("user_id") == target["id"]
+                  or event.get("user") in (target["username"], target["display_name"])]
         return render_template("user_activity.html", target=target, events=events[:300])
 
     @app.context_processor
