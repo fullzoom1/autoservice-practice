@@ -327,7 +327,8 @@ def create_app(storage=None):
             else:
                 session.clear()
                 session["user_id"] = user["id"]
-                record_audit("login", "user", user["id"], after={"username": user["username"]}, user=user["username"])
+                login_event = record_audit("login", "user", user["id"], after={"username": user["username"]}, user=user["username"])
+                login_event["user_id"] = user["id"]
                 persist()
                 target = request.args.get("next", "")
                 if not target.startswith("/") or target.startswith("//"):
