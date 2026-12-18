@@ -4,7 +4,8 @@
 
 ```mermaid
 erDiagram
-    USERS ||--o{ NOTIFICATIONS : receives\n    CLIENTS ||--o{ CARS : owns
+    USERS ||--o{ NOTIFICATIONS : receives
+    CLIENTS ||--o{ CARS : owns
     CLIENTS ||--o{ ORDERS : creates
     CARS ||--o{ ORDERS : serviced_by
     MASTERS ||--o{ ORDERS : assigned
