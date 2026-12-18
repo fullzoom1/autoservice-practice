@@ -91,9 +91,11 @@ python main.py
 
 ## Скриншоты интерфейса
 
-GitHub Actions запускает приложение на 36 синтетических заявках и сохраняет четыре снимка экранов в `artifacts/`: [Заявки](artifacts/orders.png), [Мастера](artifacts/masters.png), [Аналитика](artifacts/analytics.png), [Журнал действий](artifacts/audit.png). Дополнительно файлы доступны как артефакт `autoservice-ui-screenshots` в последнем успешном запуске workflow `tests`. Скриншоты не содержат реальных персональных данных.
+GitHub Actions запускает приложение на 36 синтетических заявках и сохраняет восемь снимков экранов в `artifacts/`: [Заявки](artifacts/orders.png), [Мастера](artifacts/masters.png), [Аналитика](artifacts/analytics.png), [Журнал действий](artifacts/audit.png), [Пользователи](artifacts/users.png), [Уведомления](artifacts/notifications.png), [Профиль](artifacts/profile.png), [Вход](artifacts/login.png). Дополнительно файлы доступны как артефакт `autoservice-ui-screenshots` в последнем успешном запуске workflow `tests`. Скриншоты не содержат реальных персональных данных.
 
 ## Тесты
+
+Дополнительно проверяются учётные записи, хеширование паролей, уникальность логинов, блокировка, защита последнего администратора, персональная выборка и экспорт заявок, права ролей, а также сохранение и прочтение уведомлений.
 
 ```bash
 python -m pytest -v
