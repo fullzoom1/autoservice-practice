@@ -68,8 +68,10 @@ def main():
             ("/profile", "profile.png"),
         ]:
             page.goto(f"{BASE_URL}{route}", wait_until="networkidle")
+            page.evaluate("() => document.fonts.ready.then(() => true)")
             page.screenshot(path=f"artifacts/{filename}", full_page=True)
         page.goto(f"{BASE_URL}/login", wait_until="networkidle")
+        page.evaluate("() => document.fonts.ready.then(() => true)")
         page.screenshot(path="artifacts/login.png", full_page=True)
         browser.close()
 
