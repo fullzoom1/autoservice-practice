@@ -8,7 +8,8 @@ import config
 from modules import directories, orders, dispatcher, estimate, search, analytics, audit
 from modules.db import Storage
 from modules.errors import AppError
-from modules.models import need_text, CATEGORIES, STATUSES\nfrom modules import accounts, notifications
+from modules.models import need_text, CATEGORIES, STATUSES
+from modules import accounts, notifications
 
 
 def create_app(storage=None):
@@ -17,12 +18,32 @@ def create_app(storage=None):
     if storage is None:
         storage = Storage.load(config.DATA_FILE) if os.path.exists(config.DATA_FILE) else Storage()
     app.config["STORAGE"] = storage
+    auth_path = os.environ.get("AUTOSERVICE_AUTH_DB", "data/accounts.sqlite3")
+    accounts.ensure_admin(auth_path)
+    app.config["AUTH_DB"] = auth_path
 
     def db():
         return app.config["STORAGE"]
 
     def persist():
         db().save(config.DATA_FILE)
+
+    def current_user():
+        return getattr(g, "current_user", None)
+
+    def record_audit(*args, **kwargs):
+        actor = current_user()
+        kwargs.setdefault("user", actor["username"] if actor else "system")
+        return record_audit( *args, **kwargs)
+
+    def scoped_orders():
+        actor = current_user()
+        items = search.search_orders(db(), **order_filters())
+        if actor and actor["role"] == "client":
+            return [item for item in items if item.client_id == actor["linked_id"]]
+        if actor and actor["role"] == "master":
+            return [item for item in items if item.master_id == actor["linked_id"]]
+        return items
 
     def order_filters():
         allowed = ("q", "status", "category", "master_id", "client_id",
@@ -43,6 +64,11 @@ def create_app(storage=None):
     @app.get("/orders")
     def orders_view():
         items = filtered_orders()
+        actor = current_user()
+        if actor and actor["role"] == "client":
+            items = [item for item in items if item.client_id == actor["linked_id"]]
+        elif actor and actor["role"] == "master":
+            items = [item for item in items if item.master_id == actor["linked_id"]]
         return render_template(
             "orders_list.html", orders=items, clients=directories.list_clients(db()),
             cars=directories.list_cars(db()), services=db().services.values(),
@@ -170,13 +196,20 @@ def create_app(storage=None):
     @app.post("/orders")
     def create_order_view():
         try:
-            order = orders.create_order(db(), int(request.form["client_id"]), int(request.form["car_id"]),
+            actor = current_user()
+            requested_client_id = actor["linked_id"] if actor["role"] == "client" else int(request.form["client_id"])
+            requested_car_id = int(request.form["car_id"])
+            if actor["role"] == "client" and (requested_car_id not in db().cars or db().cars[requested_car_id].client_id != requested_client_id):
+                raise AppError("Нельзя создать заявку на автомобиль другого клиента.")
+            order = orders.create_order(db(), requested_client_id, requested_car_id,
                                         request.form.get("category", ""), request.form.get("problem", ""))
             service_id = request.form.get("service_id")
             if service_id:
                 orders.add_service(db(), order.id, int(service_id))
             audit.record(db(), "create", "order", order.id,
                          after={"status": order.status, "category": order.category, "problem": order.problem})
+            notifications.notify_role(app.config["AUTH_DB"], "admin", "order_created",
+                                      "Новая заявка", f"Создана заявка №{order.id}.", "order", order.id)
             persist()
             flash(f"Заявка №{order.id} создана.", "success")
         except (AppError, ValueError, KeyError) as exc:
@@ -210,6 +243,12 @@ def create_app(storage=None):
             master = orders.send_to_approval(db(), order_id)
             audit.record(db(), "assign_master", "order", order_id, before=before,
                          after={"status": order.status, "master_id": order.master_id})
+            notifications.notify_role(app.config["AUTH_DB"], "master", "order_assigned",
+                                      "Назначена заявка", f"Вам назначена заявка №{order_id}.", "order", order_id,
+                                      linked_id=master.id)
+            notifications.notify_role(app.config["AUTH_DB"], "client", "order_status",
+                                      "Изменение заявки", f"Для вашей заявки №{order_id} назначен мастер.",
+                                      "order", order_id, linked_id=order.client_id)
             persist()
             flash(f"Назначен мастер: {master.full_name}.", "success")
         except AppError as exc:
@@ -427,7 +466,8 @@ def create_app(storage=None):
                 abort(404)
             if role == "master" and order.master_id != actor["linked_id"]:
                 abort(404)
-\n    @app.errorhandler(404)
+
+    @app.errorhandler(404)
     def not_found(_error):
         flash("Запрошенная запись или страница не найдена.", "error")
         return redirect(url_for("orders_view"))
