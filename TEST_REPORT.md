@@ -76,4 +76,4 @@ python -m pytest -v
 - автоматическое создание и персональность уведомлений;
 - отметка одного/всех уведомлений прочитанными и сохранение в SQLite после повторного подключения.
 
-**Результат GitHub Actions:** 87 passed in 4.84s (Python 3.12, pytest 8.3.2). Проверка выполнена в workflow [#72](https://github.com/fullzoom1/autoservice-practice/actions/runs/50292475743). Захват новых скриншотов также прошёл; публикация файлов в ветку была отклонена из-за параллельных CI-пушей. В workflow добавлено сохранение снимков поверх актуальной версии ветки; итоговую публикацию проверяем отдельным запуском.
+**Результат GitHub Actions: 87 passed in 6.49s** (Python 3.12, pytest 8.3.2). Полный workflow [#81](https://github.com/fullzoom1/autoservice-practice/actions/runs/50292763596) завершился успешно: оба задания — pytest и создание/публикация скриншотов — прошли. Ветка содержит восемь актуальных снимков: заявки, мастера, аналитика, журнал, пользователи, уведомления, профиль и вход. CI-артефакт: [autoservice-ui-screenshots](https://github.com/fullzoom1/autoservice-practice/actions/runs/50292763596/artifacts/17223373884).
