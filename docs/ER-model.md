@@ -5,6 +5,7 @@
 ```mermaid
 erDiagram
     USERS ||--o{ NOTIFICATIONS : receives
+    USERS ||--o{ AUDIT_LOG : performs
     CLIENTS ||--o{ CARS : owns
     CLIENTS ||--o{ ORDERS : creates
     CARS ||--o{ ORDERS : serviced_by
