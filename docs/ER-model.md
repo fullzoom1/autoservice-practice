@@ -109,6 +109,7 @@ erDiagram
         varchar entity_id
         varchar result
         varchar username
+        bigint user_id FK
         jsonb before_data
         jsonb after_data
         text details
