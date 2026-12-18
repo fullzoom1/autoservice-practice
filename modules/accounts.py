@@ -13,6 +13,7 @@ def connect(path):
     conn = sqlite3.connect(path)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
+    conn.execute("PRAGMA busy_timeout = 5000")
     return conn
 
 
@@ -48,15 +49,22 @@ def init_db(path):
 
 def ensure_admin(path):
     init_db(path)
+    username = os.environ.get("AUTOSERVICE_ADMIN_LOGIN", "admin")
+    password = os.environ.get("AUTOSERVICE_ADMIN_PASSWORD", "Admin123!")
     with connect(path) as conn:
-        exists = conn.execute("SELECT 1 FROM users WHERE role='admin' LIMIT 1").fetchone()
-        if not exists:
-            username = os.environ.get("AUTOSERVICE_ADMIN_LOGIN", "admin")
-            password = os.environ.get("AUTOSERVICE_ADMIN_PASSWORD", "Admin123!")
+        admin_count = conn.execute("SELECT COUNT(*) FROM users WHERE role='admin'").fetchone()[0]
+        if admin_count == 0:
+            # INSERT OR IGNORE makes simultaneous app/screenshot startup safe.
             conn.execute(
-                "INSERT INTO users(username,password_hash,display_name,role) VALUES(?,?,?,'admin')",
-                (username, generate_password_hash(password), "Главный администратор"),
+                "INSERT OR IGNORE INTO users(username,password_hash,display_name,role) VALUES(?,?,?,'admin')",
+                (username.casefold(), generate_password_hash(password), "Главный администратор"),
             )
+            admin_count = conn.execute("SELECT COUNT(*) FROM users WHERE role='admin'").fetchone()[0]
+            if admin_count == 0:
+                conn.execute(
+                    "INSERT OR IGNORE INTO users(username,password_hash,display_name,role) VALUES(?,?,?,'admin')",
+                    ((username + "_admin").casefold(), generate_password_hash(password), "Главный администратор"),
+                )
 
 
 def _valid_username(username):
