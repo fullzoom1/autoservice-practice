@@ -8,9 +8,11 @@ from modules import directories
 def test_flask_empty_state_and_navigation(tmp_path, monkeypatch):
     import app as app_module
     monkeypatch.setattr(app_module.config, "DATA_FILE", str(tmp_path / "autoservice.json"))
+    monkeypatch.setenv("AUTOSERVICE_AUTH_DB", str(tmp_path / "accounts.sqlite3"))
     application = create_app(Storage())
     application.config.update(TESTING=True)
     client = application.test_client()
+    client.post("/login", data={"username": "admin", "password": "Admin123!"})
 
     response = client.get("/orders")
     assert response.status_code == 200
@@ -21,6 +23,7 @@ def test_flask_empty_state_and_navigation(tmp_path, monkeypatch):
 def test_flask_end_to_end_create_assign_start_and_persist(tmp_path, monkeypatch):
     import app as app_module
     monkeypatch.setattr(app_module.config, "DATA_FILE", str(tmp_path / "autoservice.json"))
+    monkeypatch.setenv("AUTOSERVICE_AUTH_DB", str(tmp_path / "accounts.sqlite3"))
     db = Storage()
     customer = directories.add_client(db, "Иванов Иван", "+79991234567")
     car = directories.add_car(db, customer.id, "Lada", "Vesta", "А123ВС777")
@@ -30,6 +33,7 @@ def test_flask_end_to_end_create_assign_start_and_persist(tmp_path, monkeypatch)
     application = create_app(db)
     application.config.update(TESTING=True)
     client = application.test_client()
+    client.post("/login", data={"username": "admin", "password": "Admin123!"})
 
     response = client.post("/orders", data={
         "client_id": customer.id, "car_id": car.id, "category": "Двигатель",
@@ -51,11 +55,13 @@ def test_flask_end_to_end_create_assign_start_and_persist(tmp_path, monkeypatch)
 def test_flask_duplicate_client_shows_validation_message(tmp_path, monkeypatch):
     import app as app_module
     monkeypatch.setattr(app_module.config, "DATA_FILE", str(tmp_path / "autoservice.json"))
+    monkeypatch.setenv("AUTOSERVICE_AUTH_DB", str(tmp_path / "accounts.sqlite3"))
     db = Storage()
     directories.add_client(db, "Иванов Иван", "+79991234567")
     application = create_app(db)
     application.config.update(TESTING=True)
     client = application.test_client()
+    client.post("/login", data={"username": "admin", "password": "Admin123!"})
 
     response = client.post("/clients", data={
         "full_name": "Другой Иван", "phone": "+79991234567",

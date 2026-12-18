@@ -68,11 +68,13 @@ def test_flask_analytics_audit_and_csv_exports(tmp_path, monkeypatch):
     from app import create_app
 
     monkeypatch.setattr(app_module.config, "DATA_FILE", str(tmp_path / "autoservice.json"))
+    monkeypatch.setenv("AUTOSERVICE_AUTH_DB", str(tmp_path / "accounts.sqlite3"))
     db = make_analytics_demo_data()
     audit.record(db, "create", "order", 999)
     application = create_app(db)
     application.config.update(TESTING=True)
     client = application.test_client()
+    client.post("/login", data={"username": "admin", "password": "Admin123!"})
 
     assert client.get("/analytics").status_code == 200
     assert client.get("/audit").status_code == 200

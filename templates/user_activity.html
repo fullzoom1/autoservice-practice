@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-heading"><div><div class="eyebrow">ACCOUNT HISTORY</div><h2>Активность пользователя</h2><p class="muted">{{ target.display_name }} · @{{ target.username }}</p></div><a class="button secondary" href="{{ url_for('admin_users') }}">К пользователям</a></div>
+<section class="panel"><div class="table-wrap"><table><thead><tr><th>Дата и время</th><th>Действие</th><th>Объект</th><th>Результат</th><th>Подробности</th></tr></thead><tbody>{% for event in events %}<tr><td>{{ event.timestamp }}</td><td>{{ event.action }}</td><td>{{ event.entity }} #{{ event.entity_id }}</td><td>{{ event.result }}</td><td>{{ event.details }}</td></tr>{% else %}<tr><td colspan="5" class="empty">Для пользователя пока нет событий.</td></tr>{% endfor %}</tbody></table></div></section>
+{% endblock %}

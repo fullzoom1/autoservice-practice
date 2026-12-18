@@ -1,9 +1,11 @@
 # ER-модель автосервиса
 
-Текущая рабочая реализация использует JSON Storage. Ниже описана логическая реляционная модель, отражённая в `sql/schema.sql`.
+Текущая рабочая реализация хранит заявки и справочники в JSON Storage, а учётные записи и уведомления — в SQLite (`data/accounts.sqlite3`). Ниже описана полная логическая реляционная модель, отражённая в `sql/schema.sql`.
 
 ```mermaid
 erDiagram
+    USERS ||--o{ NOTIFICATIONS : receives
+    USERS ||--o{ AUDIT_LOG : performs
     CLIENTS ||--o{ CARS : owns
     CLIENTS ||--o{ ORDERS : creates
     CARS ||--o{ ORDERS : serviced_by
@@ -16,6 +18,27 @@ erDiagram
     ORDERS ||--o{ ORDER_PARTS : contains
     PARTS ||--o{ ORDER_PARTS : selected
 
+    USERS {
+        bigint id PK
+        varchar username UK
+        text password_hash
+        varchar display_name
+        varchar role
+        bigint linked_id
+        boolean is_blocked
+        timestamptz created_at
+    }
+    NOTIFICATIONS {
+        bigint id PK
+        bigint user_id FK
+        varchar event_type
+        varchar title
+        text message
+        varchar entity_type
+        varchar entity_id
+        timestamptz created_at
+        boolean is_read
+    }
     CLIENTS {
         int id PK
         varchar full_name
@@ -79,6 +102,20 @@ erDiagram
         int qty
         numeric price
     }
+    AUDIT_LOG {
+        bigint id PK
+        timestamptz occurred_at
+        varchar action
+        varchar entity
+        varchar entity_id
+        varchar result
+        varchar username
+        bigint user_id FK
+        jsonb before_data
+        jsonb after_data
+        text details
+    }
+
 ```
 
 ## Ограничения целостности
@@ -94,3 +131,8 @@ erDiagram
 ## Журнал действий
 
 В JSON Storage события аудита хранятся в массиве `audit_log` и сохраняются вместе с остальными данными. Для реляционного варианта добавлена таблица `audit_log` в `sql/schema.sql`: timestamp, action, entity, entity_id, result, username, before_data, after_data и details. Журнал не удаляется при изменении или архивировании сущностей.
+
+
+## Учётные записи и уведомления
+
+Реляционная схема дополнена таблицами USERS и NOTIFICATIONS. Текущая рабочая реализация хранит эти две сущности в SQLite (data/accounts.sqlite3), а доменные заявки и справочники — в JSON Storage. Пароли не сохраняются открытым текстом.

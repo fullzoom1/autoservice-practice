@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-heading"><div><div class="eyebrow">INBOX</div><h2>Уведомления</h2><p class="muted">События, связанные с вашей учётной записью.</p></div><form method="post" action="{{ url_for('notifications_read_all') }}"><button class="button secondary" type="submit">Отметить все прочитанными</button></form></div>
+<section class="notification-list">{% for item in items %}<article class="notification-item {% if not item.is_read %}unread{% endif %}"><div class="notification-icon">{{ '✓' if item.is_read else '●' }}</div><div class="notification-body"><div class="notification-title">{{ item.title }}</div><p>{{ item.message }}</p><small>{{ item.created_at }} · {{ item.event_type }}</small></div>{% if not item.is_read %}<form method="post" action="{{ url_for('notification_read', notification_id=item.id) }}"><button class="button secondary">Прочитано</button></form>{% else %}<span class="muted">Прочитано</span>{% endif %}</article>{% else %}<div class="empty">Пока уведомлений нет.</div>{% endfor %}</section>
+{% endblock %}

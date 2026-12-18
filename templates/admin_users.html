@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-heading"><div><div class="eyebrow">CONTROL CENTER</div><h2>Пользователи и доступ</h2><p class="muted">Управление учётными записями, ролями и активностью.</p></div></div>
+<section class="metrics"><div class="metric"><span>Всего учётных записей</span><strong>{{ stats.total }}</strong></div><div class="metric"><span>Активных</span><strong>{{ stats.active }}</strong></div><div class="metric"><span>Заблокированных</span><strong>{{ stats.blocked }}</strong></div><div class="metric"><span>Администраторы</span><strong>{{ stats.by_role.get('admin', 0) }}</strong></div></section>
+<section class="panel"><h3>Создать пользователя</h3>
+<form method="post" class="filters">
+<label>Логин<input name="username" minlength="3" maxlength="32" required></label><label>Имя и фамилия<input name="display_name" required></label><label>Временный пароль<input type="password" name="password" minlength="8" required></label>
+<label>Роль<select name="role"><option value="client">Клиент</option><option value="master">Мастер</option><option value="admin">Администратор</option></select></label>
+<label>Связанный клиент/мастер<select name="linked_id"><option value="">Не выбрано</option>{% for c in clients %}<option value="{{ c.id }}">Клиент: {{ c.full_name }} · #{{ c.id }}</option>{% endfor %}{% for m in masters %}<option value="{{ m.id }}">Мастер: {{ m.full_name }} · #{{ m.id }}</option>{% endfor %}</select></label>
+<div class="filter-actions"><button type="submit">Создать учётную запись</button></div></form>
+<p class="hint">Для клиента выберите связанного клиента, для мастера — мастера. Для администратора связь не нужна.</p></section>
+<section class="panel"><div class="section-top"><h3>Список пользователей</h3><form method="get" class="search-inline"><input name="q" value="{{ query }}" placeholder="Поиск по логину или имени"><button>Найти</button></form></div>
+<div class="table-wrap"><table><thead><tr><th>Пользователь</th><th>Роль и связь</th><th>Состояние</th><th>Действия</th></tr></thead><tbody>
+{% for user in users %}<tr><td><b>{{ user.display_name }}</b><br><span class="muted">@{{ user.username }}</span><br><small>Создана: {{ user.created_at }}</small></td>
+<td><form method="post" action="{{ url_for('admin_user_role', user_id=user.id) }}" class="compact-form"><select name="role">{% for key,label in roles.items() %}<option value="{{ key }}" {% if user.role == key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+<select name="linked_id"><option value="">Без привязки</option>{% for c in clients %}<option value="{{ c.id }}" {% if user.role == 'client' and user.linked_id == c.id %}selected{% endif %}>Клиент: {{ c.full_name }}</option>{% endfor %}{% for m in masters %}<option value="{{ m.id }}" {% if user.role == 'master' and user.linked_id == m.id %}selected{% endif %}>Мастер: {{ m.full_name }}</option>{% endfor %}</select><button class="button secondary" type="submit">Сохранить роль</button></form></td>
+<td>{% if user.is_blocked %}<span class="status-pill blocked">Заблокирован</span>{% else %}<span class="status-pill active">Активен</span>{% endif %}</td><td class="actions-cell"><a class="button secondary" href="{{ url_for('admin_user_activity', user_id=user.id) }}">Активность</a>
+{% if user.id != current_user.id %}<form method="post" action="{{ url_for('admin_user_block', user_id=user.id) }}" onsubmit="return confirm('Подтвердить изменение доступа?')"><input type="hidden" name="blocked" value="{{ 0 if user.is_blocked else 1 }}"><button class="{% if not user.is_blocked %}danger{% endif %}" type="submit">{{ 'Разблокировать' if user.is_blocked else 'Заблокировать' }}</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="4" class="empty">Пользователи не найдены.</td></tr>{% endfor %}</tbody></table></div></section>
+{% endblock %}
