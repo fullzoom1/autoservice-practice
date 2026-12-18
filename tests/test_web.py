@@ -8,9 +8,11 @@ from modules import directories
 def test_flask_empty_state_and_navigation(tmp_path, monkeypatch):
     import app as app_module
     monkeypatch.setattr(app_module.config, "DATA_FILE", str(tmp_path / "autoservice.json"))
+    monkeypatch.setenv("AUTOSERVICE_AUTH_DB", str(tmp_path / "accounts.sqlite3"))
     application = create_app(Storage())
     application.config.update(TESTING=True)
     client = application.test_client()
+    client.post("/login", data={"username": "admin", "password": "Admin123!"})
 
     response = client.get("/orders")
     assert response.status_code == 200
