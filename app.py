@@ -274,6 +274,9 @@ def create_app(storage=None):
             order = orders.get_order(db(), order_id)
             before = {"status": order.status}
             orders.start_work(db(), order_id)
+            notifications.notify_role(app.config["AUTH_DB"], "client", "order_status",
+                                      "Работы начаты", f"По заявке №{order_id} начались работы.",
+                                      "order", order_id, linked_id=order.client_id)
             record_audit( "start_work", "order", order_id, before=before, after={"status": order.status})
             persist()
             flash("Работы начаты, запчасти списаны со склада.", "success")
@@ -289,6 +292,9 @@ def create_app(storage=None):
             order = orders.get_order(db(), order_id)
             before = {"status": order.status, "parts_written_off": order.parts_written_off}
             orders.cancel_order(db(), order_id)
+            notifications.notify_role(app.config["AUTH_DB"], "client", "order_cancelled",
+                                      "Заявка отменена", f"Заявка №{order_id} отменена.",
+                                      "order", order_id, linked_id=order.client_id)
             record_audit( "cancel", "order", order_id, before=before,
                          after={"status": order.status, "parts_written_off": order.parts_written_off})
             persist()
