@@ -34,7 +34,8 @@
 - Python 3.10+;
 - Flask 3.1.1 — веб-интерфейс;
 - JSON — постоянное хранилище заявок и справочников (`data/autoservice.json`);
-- SQLite — постоянная база учётных записей и уведомлений (`data/accounts.sqlite3`);\n- PostgreSQL DDL — полная логическая схема в `sql/schema.sql`;
+- SQLite — постоянная база учётных записей и уведомлений (`data/accounts.sqlite3`);
+- PostgreSQL DDL — полная логическая схема в `sql/schema.sql`;
 - pytest 8.3.2 — тестирование;
 - GitHub Actions — автоматический запуск pytest при push.
 
@@ -117,8 +118,11 @@ python -m pytest -v
 | `modules/estimate.py` | расчёт сметы |
 | `modules/search.py` | поиск, фильтры и сортировка заявок |
 | `modules/analytics.py` | динамические показатели и группировки |
-| `modules/audit.py` | регистрация и фильтрация журнала действий |\n| `modules/accounts.py` | SQLite-учётные записи, пароли, роли и блокировки |\n| `modules/notifications.py` | персональные уведомления и статусы прочтения |
-| `templates/`, `static/` | HTML-шаблоны и CSS Flask UI |\n| `docs/access-matrix.md` | матрица прав доступа пользователей |
+| `modules/audit.py` | регистрация и фильтрация журнала действий |
+| `modules/accounts.py` | SQLite-учётные записи, пароли, роли и блокировки |
+| `modules/notifications.py` | персональные уведомления и статусы прочтения |
+| `templates/`, `static/` | HTML-шаблоны и CSS Flask UI |
+| `docs/access-matrix.md` | матрица прав доступа пользователей |
 | `sql/` | схема и начальные данные PostgreSQL |
 | `docs/` | ER-модель и проектная документация |
 | `tests/` | автоматизированные тесты |
