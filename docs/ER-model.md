@@ -4,7 +4,7 @@
 
 ```mermaid
 erDiagram
-    CLIENTS ||--o{ CARS : owns
+    USERS ||--o{ NOTIFICATIONS : receives\n    CLIENTS ||--o{ CARS : owns
     CLIENTS ||--o{ ORDERS : creates
     CARS ||--o{ ORDERS : serviced_by
     MASTERS ||--o{ ORDERS : assigned
@@ -16,6 +16,27 @@ erDiagram
     ORDERS ||--o{ ORDER_PARTS : contains
     PARTS ||--o{ ORDER_PARTS : selected
 
+    USERS {
+        bigint id PK
+        varchar username UK
+        text password_hash
+        varchar display_name
+        varchar role
+        bigint linked_id
+        boolean is_blocked
+        timestamptz created_at
+    }
+    NOTIFICATIONS {
+        bigint id PK
+        bigint user_id FK
+        varchar event_type
+        varchar title
+        text message
+        varchar entity_type
+        varchar entity_id
+        timestamptz created_at
+        boolean is_read
+    }
     CLIENTS {
         int id PK
         varchar full_name
@@ -107,3 +128,4 @@ erDiagram
 ## Журнал действий
 
 В JSON Storage события аудита хранятся в массиве `audit_log` и сохраняются вместе с остальными данными. Для реляционного варианта добавлена таблица `audit_log` в `sql/schema.sql`: timestamp, action, entity, entity_id, result, username, before_data, after_data и details. Журнал не удаляется при изменении или архивировании сущностей.
+\n\n## Учётные записи и уведомления\n\nРеляционная схема дополнена таблицами USERS и NOTIFICATIONS. Текущая рабочая реализация хранит эти две сущности в SQLite (data/accounts.sqlite3), а доменные заявки и справочники — в JSON Storage. Пароли не сохраняются открытым текстом.\n
