@@ -319,6 +319,7 @@ def create_app(storage=None):
                 session.clear()
                 session["user_id"] = user["id"]
                 record_audit("login", "user", user["id"], after={"username": user["username"]}, user=user["username"])
+                persist()
                 target = request.args.get("next", "")
                 if not target.startswith("/") or target.startswith("//"):
                     target = url_for("orders_view")
@@ -330,6 +331,7 @@ def create_app(storage=None):
         actor = current_user()
         if actor:
             record_audit("logout", "user", actor["id"], user=actor["username"])
+            persist()
         session.clear()
         flash("Вы вышли из учётной записи.", "success")
         return redirect(url_for("login"))
