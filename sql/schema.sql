@@ -118,3 +118,34 @@ CREATE TABLE audit_log (
 );
 CREATE INDEX idx_audit_occurred_at ON audit_log(occurred_at);
 CREATE INDEX idx_audit_entity ON audit_log(entity, entity_id);
+
+
+-- Учётные записи приложения. Пароли хранятся только в виде хеша.
+CREATE TABLE users (
+    id            BIGSERIAL PRIMARY KEY,
+    username      VARCHAR(32) NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    display_name  VARCHAR(120) NOT NULL,
+    role          VARCHAR(20) NOT NULL CHECK (role IN ('admin','master','client')),
+    linked_id     BIGINT,
+    is_blocked    BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CHECK ((role = 'admin' AND linked_id IS NULL) OR role <> 'admin')
+);
+CREATE INDEX idx_users_role ON users(role);
+
+-- Персональные уведомления с хранением статуса прочтения.
+CREATE TABLE notifications (
+    id          BIGSERIAL PRIMARY KEY,
+    user_id     BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    event_type  VARCHAR(50) NOT NULL,
+    title       VARCHAR(160) NOT NULL,
+    message     TEXT NOT NULL,
+    entity_type VARCHAR(40),
+    entity_id   VARCHAR(80),
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    is_read     BOOLEAN NOT NULL DEFAULT FALSE
+);
+CREATE INDEX idx_notifications_user_date ON notifications(user_id, created_at DESC);
+\n\n## Учётные записи и уведомления\n\nРеляционная схема дополнена таблицами USERS и NOTIFICATIONS. Текущая рабочая реализация хранит эти две сущности в SQLite (data/accounts.sqlite3), а доменные заявки и справочники — в JSON Storage. Пароли не сохраняются открытым текстом.\n
