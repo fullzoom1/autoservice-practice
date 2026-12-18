@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-heading"><div><div class="eyebrow">ACCOUNT SETTINGS</div><h2>Личный профиль</h2><p class="muted">Данные учётной записи и безопасность.</p></div></div>
+<div class="panels"><section class="panel"><h3>Основная информация</h3><form method="post"><label>Имя<input name="display_name" value="{{ user.display_name }}" required></label><label>Логин<input name="username" value="{{ user.username }}" required minlength="3" maxlength="32"></label><label>Роль<input value="{{ user.role_title }}" disabled></label><button type="submit">Сохранить профиль</button></form></section>
+<section class="panel"><h3>Изменить пароль</h3><form method="post" action="{{ url_for('profile_password') }}"><label>Текущий пароль<input type="password" name="old_password" required autocomplete="current-password"></label><label>Новый пароль<input type="password" name="new_password" minlength="8" required autocomplete="new-password"></label><button type="submit">Обновить пароль</button></form><p class="hint">Пароль хранится в виде криптографического хеша.</p></section></div>
+{% endblock %}
