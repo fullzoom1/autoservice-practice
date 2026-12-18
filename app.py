@@ -34,7 +34,7 @@ def create_app(storage=None):
     def record_audit(*args, **kwargs):
         actor = current_user()
         kwargs.setdefault("user", actor["username"] if actor else "system")
-        return record_audit( *args, **kwargs)
+        return audit.record(db(), *args, **kwargs)
 
     def scoped_orders():
         actor = current_user()
