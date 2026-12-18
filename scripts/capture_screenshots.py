@@ -1,6 +1,9 @@
 """Capture authenticated UI screenshots using synthetic data in CI."""
 import os
+import sys
 import time
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from urllib.request import urlopen
 from playwright.sync_api import sync_playwright
 
