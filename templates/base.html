@@ -7,7 +7,20 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
-<header><h1>Автосервис</h1><nav><a href="{{ url_for('orders_view') }}">Заявки</a><a href="{{ url_for('masters_view') }}">Мастера</a><a href="{{ url_for('analytics_view') }}">Аналитика</a><a href="{{ url_for('audit_view') }}">Журнал действий</a></nav></header>
+<header>
+  <a class="brand" href="{{ url_for('orders_view') }}"><span class="brand-mark">AS</span><span>Автосервис <small>управление сервисом</small></span></a>
+  {% if current_user %}
+  <nav>
+    <a href="{{ url_for('orders_view') }}">Заявки</a>
+    {% if current_user.role in ('admin','master') %}<a href="{{ url_for('masters_view') }}">Мастера</a>{% endif %}
+    {% if current_user.role == 'admin' %}<a href="{{ url_for('analytics_view') }}">Аналитика</a><a href="{{ url_for('audit_view') }}">Журнал</a><a href="{{ url_for('admin_users') }}">Пользователи</a>{% endif %}
+    <a href="{{ url_for('notifications_view') }}">Уведомления{% if unread_notifications %}<span class="nav-count">{{ unread_notifications }}</span>{% endif %}</a>
+  </nav>
+  <div class="account-menu"><a href="{{ url_for('profile') }}">{{ current_user.display_name }}</a><span class="role-label">{{ current_user.role_title }}</span>
+    <form method="post" action="{{ url_for('logout') }}"><button class="logout-button" type="submit">Выйти</button></form>
+  </div>
+  {% endif %}
+</header>
 <main>
   {% with messages = get_flashed_messages(with_categories=true) %}
     {% for category, message in messages %}<p class="message {{ category }}">{{ message }}</p>{% endfor %}
