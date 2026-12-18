@@ -1,4 +1,7 @@
 name: tests
+concurrency:
+  group: autoservice-ci-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: write
 on:
