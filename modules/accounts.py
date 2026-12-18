@@ -106,7 +106,7 @@ def create_user(path, username, password, display_name, role, linked_id=None):
 
 def authenticate(path, username, password):
     with connect(path) as conn:
-        row = conn.execute("SELECT * FROM users WHERE username=? COLLATE NOCASE", ((username or "").strip(),)).fetchone()
+        row = conn.execute("SELECT * FROM users WHERE username=? COLLATE NOCASE", ((username or "").strip().casefold(),)).fetchone()
     if not row or row["is_blocked"] or not check_password_hash(row["password_hash"], password or ""):
         return None
     return public_user(row)
