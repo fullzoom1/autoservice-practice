@@ -42,3 +42,100 @@ h3 {
 nav a, button, .button, .role-label, .status-pill, th {
   font-family: "Manrope", "Segoe UI", sans-serif;
 }
+
+
+/* Тёмная графитовая тема с медными акцентами. Типографика PT Sans + Manrope сохранена. */
+:root {
+  color-scheme: dark;
+  --ink: #e8e1da;
+  --muted: #aaa19a;
+  --graphite: #191b1e;
+  --accent: #c28b60;
+  --accent-dark: #a96f46;
+  --accent-pale: rgba(194,139,96,.16);
+  --paper: #17191c;
+  --surface: #222529;
+  --line: #383b40;
+  --danger: #c96b65;
+  --shadow: 0 12px 30px rgba(0,0,0,.24);
+  color: var(--ink);
+  background: var(--paper);
+}
+body {
+  color: var(--ink);
+  background: radial-gradient(ellipse at 50% 0, #292521 0, #1b1d20 42%, #17191c 100%);
+}
+header {
+  background: linear-gradient(115deg, #17191c, #292522 72%, #49352a);
+  color: #f5eee8;
+  box-shadow: 0 5px 24px rgba(0,0,0,.34);
+}
+header h1, h2 { color: #f0e9e2; }
+h3 { color: #dfd1c5; }
+a { color: #d7a47d; }
+nav a { color: #e7d8cb; }
+nav a:hover, nav a:focus { background: rgba(194,139,96,.18); color: #fff; }
+.brand small { color: #c2a48d; }
+.brand-mark { border-color: rgba(218,177,143,.35); background: rgba(194,139,96,.12); }
+.account-menu { color: #e9ddd3; }
+.account-menu>a { color: #fff4eb; }
+.role-label { background: rgba(194,139,96,.16); color: #e5c4a8; }
+.nav-count { background: #d7a47d; color: #211a15; }
+table, .panel, .empty, .auth-card, .notification-item {
+  background: #222529;
+  border-color: var(--line);
+  color: var(--ink);
+}
+th { background: #2d2b29; color: #dec4ae; }
+th, td { border-bottom-color: #383b40; }
+tbody tr:hover { background: #2a2b2d; }
+form label, label { color: #c8bdb4; }
+input, select, textarea {
+  background: #191b1e;
+  color: #eee7e0;
+  border-color: #49443f;
+}
+input::placeholder, textarea::placeholder { color: #827a73; }
+input:focus, select:focus, textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(194,139,96,.18);
+}
+button, .button {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #211a15;
+}
+button:hover, .button:hover {
+  background: #d09b71;
+  border-color: #d09b71;
+  color: #211a15;
+  box-shadow: 0 4px 14px rgba(194,139,96,.2);
+}
+button.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+.button.secondary {
+  background: #34312e;
+  color: #e2c9b4;
+  border-color: #51453c;
+}
+.button.secondary:hover { background: #403831; color: #fff0e3; }
+.message { background: #292e32; border-color: #41474c; color: #d2dce0; }
+.message.success { background: #34302b; border-color: #66503e; color: #e5c4a8; }
+.message.error { background: #382625; border-color: #70413c; color: #f0b5ae; }
+.empty { color: var(--muted); border-color: #514940; }
+.result-count, .muted, small { color: var(--muted); }
+.metric { background: #222529; border-color: var(--line); border-top-color: var(--accent); }
+.metric span { color: #b6aaa0; }
+.metric strong { color: #f0e4da; }
+.bar-track { background: #383b40; }
+.bar-fill { background: linear-gradient(90deg, #a96f46, #d6a47b); }
+.bar-fill.alt { background: linear-gradient(90deg, #6e6258, #a99a8b); }
+.auth-card { box-shadow: var(--shadow); }
+.eyebrow { color: #d4a17a; }
+.hint { color: #aaa19a; }
+.status-pill.active { background: #49372b; color: #e7c2a1; }
+.status-pill.blocked { background: #482b29; color: #f0aaa3; }
+.notification-item.unread { border-left-color: var(--accent); background: #2b2926; }
+.notification-icon { background: rgba(194,139,96,.16); color: #e0b28c; }
+.notification-body p { color: #c0b5ac; }
+.logout-button { color: #f0e3d8; border-color: rgba(218,177,143,.4); }
+.logout-button:hover { background: rgba(194,139,96,.18); color: #fff; }
