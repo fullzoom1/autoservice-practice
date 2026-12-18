@@ -69,10 +69,21 @@ def create_app(storage=None):
             items = [item for item in items if item.client_id == actor["linked_id"]]
         elif actor and actor["role"] == "master":
             items = [item for item in items if item.master_id == actor["linked_id"]]
+        all_clients = directories.list_clients(db())
+        all_cars = directories.list_cars(db())
+        all_masters = list(db().masters.values())
+        if actor and actor["role"] == "client":
+            all_clients = [c for c in all_clients if c.id == actor["linked_id"]]
+            all_cars = [c for c in all_cars if c.client_id == actor["linked_id"]]
+            all_masters = []
+        elif actor and actor["role"] == "master":
+            all_clients = []
+            all_cars = []
+            all_masters = [m for m in all_masters if m.id == actor["linked_id"]]
         return render_template(
-            "orders_list.html", orders=items, clients=directories.list_clients(db()),
-            cars=directories.list_cars(db()), services=db().services.values(),
-            client_map=db().clients, car_map=db().cars, masters=db().masters.values(),
+            "orders_list.html", orders=items, clients=all_clients,
+            cars=all_cars, services=db().services.values(),
+            client_map=db().clients, car_map=db().cars, masters=all_masters,
             statuses=STATUSES, categories=CATEGORIES, filters=order_filters(),
             estimate=estimate.get_estimate,
         )
@@ -290,7 +301,11 @@ def create_app(storage=None):
 
     @app.get("/masters")
     def masters_view():
-        return render_template("masters.html", masters=dispatcher.master_report(db()))
+        report = dispatcher.master_report(db())
+        actor = current_user()
+        if actor and actor["role"] == "master":
+            report = [item for item in report if item["id"] == actor["linked_id"]]
+        return render_template("masters.html", masters=report)
 
 
     @app.route("/login", methods=["GET", "POST"])
@@ -368,6 +383,10 @@ def create_app(storage=None):
                 role = request.form.get("role")
                 linked_id = request.form.get("linked_id") or None
                 linked_id = int(linked_id) if linked_id else None
+                if role == "client" and (linked_id is None or linked_id not in db().clients):
+                    raise ValueError("Для роли клиента выберите существующего клиента.")
+                if role == "master" and (linked_id is None or linked_id not in db().masters):
+                    raise ValueError("Для роли мастера выберите существующего мастера.")
                 user = accounts.create_user(auth_db, request.form.get("username"), request.form.get("password"),
                                             request.form.get("display_name"), role, linked_id)
                 record_audit("user_create", "user", user["id"], after={"username": user["username"], "role": role})
@@ -385,7 +404,12 @@ def create_app(storage=None):
         try:
             role = request.form.get("role")
             linked_id = request.form.get("linked_id") or None
-            accounts.update_role(app.config["AUTH_DB"], user_id, role, int(linked_id) if linked_id else None)
+            linked_value = int(linked_id) if linked_id else None
+            if role == "client" and (linked_value is None or linked_value not in db().clients):
+                raise ValueError("Для роли клиента выберите существующего клиента.")
+            if role == "master" and (linked_value is None or linked_value not in db().masters):
+                raise ValueError("Для роли мастера выберите существующего мастера.")
+            accounts.update_role(app.config["AUTH_DB"], user_id, role, linked_value)
             record_audit("user_role_change", "user", user_id, after={"role": role})
             flash("Роль пользователя обновлена.", "success")
         except (ValueError, TypeError) as exc:
