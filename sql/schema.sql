@@ -148,4 +148,3 @@ CREATE TABLE notifications (
     is_read     BOOLEAN NOT NULL DEFAULT FALSE
 );
 CREATE INDEX idx_notifications_user_date ON notifications(user_id, created_at DESC);
-\n\n## Учётные записи и уведомления\n\nРеляционная схема дополнена таблицами USERS и NOTIFICATIONS. Текущая рабочая реализация хранит эти две сущности в SQLite (data/accounts.sqlite3), а доменные заявки и справочники — в JSON Storage. Пароли не сохраняются открытым текстом.\n
