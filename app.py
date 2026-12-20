@@ -215,11 +215,15 @@ def create_app(storage=None):
             requested_car_id = int(request.form["car_id"])
             if actor["role"] == "client" and (requested_car_id not in db().cars or db().cars[requested_car_id].client_id != requested_client_id):
                 raise AppError("Нельзя создать заявку на автомобиль другого клиента.")
-            order = orders.create_order(db(), requested_client_id, requested_car_id,
-                                        request.form.get("category", ""), request.form.get("problem", ""))
-            service_id = request.form.get("service_id")
-            if service_id:
-                orders.add_service(db(), order.id, int(service_id))
+            # Заявка и выбранная услуга создаются как одна операция.
+            # Если услуга не существует или её добавление не удалось, откатываем
+            # также саму заявку и счётчик идентификаторов.
+            with db().transaction():
+                order = orders.create_order(db(), requested_client_id, requested_car_id,
+                                            request.form.get("category", ""), request.form.get("problem", ""))
+                service_id = request.form.get("service_id")
+                if service_id:
+                    orders.add_service(db(), order.id, int(service_id))
             record_audit( "create", "order", order.id,
                          after={"status": order.status, "category": order.category, "problem": order.problem})
             notifications.notify_role(app.config["AUTH_DB"], "admin", "order_created",
@@ -285,6 +289,32 @@ def create_app(storage=None):
             flash("Работы начаты, запчасти списаны со склада.", "success")
         except AppError as exc:
             record_audit( "start_work", "order", order_id, result="error", details=str(exc))
+            persist()
+            flash(str(exc), "error")
+        return redirect(url_for("orders_view"))
+
+    @app.post("/orders/<int:order_id>/status")
+    def change_order_status(order_id):
+        # Завершать обслуживание и выдавать автомобиль может администратор.
+        if current_user()["role"] != "admin":
+            abort(403)
+        new_status = request.form.get("status", "")
+        try:
+            order = orders.get_order(db(), order_id)
+            before = {"status": order.status}
+            orders.change_status(db(), order_id, new_status)
+            event_type = "order_ready" if new_status == "Готова" else "order_issued"
+            title = "Автомобиль готов" if new_status == "Готова" else "Заявка выдана"
+            notifications.notify_role(
+                app.config["AUTH_DB"], "client", event_type, title,
+                f"Статус вашей заявки №{order_id}: {new_status.lower()}.",
+                "order", order_id, linked_id=order.client_id)
+            record_audit("change_status", "order", order_id, before=before,
+                         after={"status": order.status})
+            persist()
+            flash(f"Статус заявки №{order_id}: {new_status.lower()}.", "success")
+        except AppError as exc:
+            record_audit("change_status", "order", order_id, result="error", details=str(exc))
             persist()
             flash(str(exc), "error")
         return redirect(url_for("orders_view"))
