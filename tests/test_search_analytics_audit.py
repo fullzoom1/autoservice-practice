@@ -49,6 +49,16 @@ def test_analytics_calculates_metrics_and_groupings_from_storage():
     assert report["masters"]
 
 
+def test_analytics_rejects_reversed_and_invalid_date_ranges():
+    import pytest
+    from modules.errors import ValidationError
+    db = make_analytics_demo_data()
+    with pytest.raises(ValueError, match="Начальная дата"):
+        analytics.build_report(db, "2026-12-31", "2026-01-01")
+    with pytest.raises(ValueError, match="Некорректная дата"):
+        analytics.build_report(db, "not-a-date", "2026-12-31")
+
+
 def test_audit_log_survives_storage_restart(tmp_path):
     db = Storage()
     audit.record(db, "update", "order", 42, before={"status": "Новая"},
