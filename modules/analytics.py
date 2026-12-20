@@ -5,8 +5,13 @@ from decimal import Decimal
 
 
 def build_report(db, date_from="", date_to=""):
-    start = date.fromisoformat(date_from) if date_from else None
-    end = date.fromisoformat(date_to) if date_to else None
+    try:
+        start = date.fromisoformat(date_from) if date_from else None
+        end = date.fromisoformat(date_to) if date_to else None
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Некорректная дата периода отчёта.") from exc
+    if start and end and start > end:
+        raise ValueError("Начальная дата не может быть позже конечной.")
     selected = []
     for order in db.orders.values():
         created = (getattr(order, "created_at", "") or "")[:10]
