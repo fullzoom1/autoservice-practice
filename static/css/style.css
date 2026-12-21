@@ -139,3 +139,69 @@ button.danger { background: var(--danger); border-color: var(--danger); color: #
 .notification-body p { color: #c0b5ac; }
 .logout-button { color: #f0e3d8; border-color: rgba(218,177,143,.4); }
 .logout-button:hover { background: rgba(194,139,96,.18); color: #fff; }
+
+
+/* Редизайн: сдержанная сервисная палитра и системная типографика. */
+:root {
+  color-scheme: light;
+  --ink: #26313b;
+  --muted: #68737d;
+  --accent: #9a5b3e;
+  --accent-dark: #79452f;
+  --accent-pale: #f2e9e3;
+  --paper: #f2f1ed;
+  --surface: #fffefa;
+  --line: #d9d8d2;
+  --danger: #a8463d;
+  --shadow: 0 3px 12px rgba(32, 39, 45, .055);
+  font-family: "Segoe UI", Arial, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+body { background: #f2f1ed; color: var(--ink); }
+header { background: #29343d; box-shadow: none; border-bottom: 3px solid #9a5b3e; }
+header h1, h2 { color: #26313b; letter-spacing: -.02em; }
+h3 { color: #35414a; }
+h1, h2, h3, .brand, .metric strong, .notification-title, .eyebrow,
+nav a, button, .button, .role-label, .status-pill, th {
+  font-family: "Segoe UI", Arial, sans-serif;
+}
+nav a { border-radius: 4px; }
+nav a:hover, nav a:focus { background: rgba(255,255,255,.1); }
+.brand-mark { border-radius: 5px; background: transparent; }
+table { border-radius: 6px; box-shadow: none; }
+th { background: #e9e8e2; color: #47515a; text-transform: none; letter-spacing: 0; }
+th, td { border-bottom-color: #e5e3dd; }
+tbody tr:hover { background: #f7f6f2; }
+.panel, .metric, .auth-card, .notification-item, .empty {
+  border-radius: 7px; box-shadow: 0 2px 8px rgba(32,39,45,.045);
+}
+input, select, textarea { border-radius: 5px; border-color: #c9c9c2; background: #fffefa; color: #26313b; }
+input:focus, select:focus, textarea:focus { border-color: #9a5b3e; box-shadow: 0 0 0 2px rgba(154,91,62,.12); }
+button, .button { border-radius: 5px; background: #9a5b3e; border-color: #9a5b3e; color: #fff; box-shadow: none; }
+button:hover, .button:hover { background: #79452f; border-color: #79452f; color: #fff; box-shadow: none; }
+.button.secondary { background: #e7e5df; border-color: #d2d0c8; color: #3e4851; }
+.button.secondary:hover { background: #dcd9d1; color: #26313b; }
+.metric { border-top: 2px solid #9a5b3e; }
+.metric strong { color: #26313b; }
+.bar-fill { background: #9a5b3e; }
+.bar-fill.alt { background: #75818a; }
+.status-pill.active { background: #e7eee8; color: #3e674c; }
+.status-pill.blocked { background: #f4e7e4; color: #963f37; }
+.filter-actions { display:flex; align-items:center; justify-content:space-between; gap:16px; width:100%; }
+.filter-actions-left { display:flex; align-items:center; gap:9px; flex-wrap:wrap; }
+.filter-actions .filter-apply { margin-left:auto; }
+.filter-actions-left .button { background:#e7e5df; border-color:#d2d0c8; color:#3e4851; }
+.filter-actions-left .button:hover { background:#dcd9d1; color:#26313b; }
+.filters { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap:16px; }
+.filters label { min-width:0; }
+.master-load-panel { margin-top:26px; }
+.users-list-panel { margin-top:26px; }
+.chart-panels + .panels { margin-top:28px; }
+.panels + .panel { margin-top:28px; }
+.table-wrap { margin-top:10px; }
+@media (max-width:760px) {
+  .filter-actions { align-items:stretch; flex-direction:column; }
+  .filter-actions .filter-apply { margin-left:0; align-self:flex-end; }
+  .filter-actions-left { width:100%; }
+}
