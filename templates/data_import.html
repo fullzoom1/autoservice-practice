@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block content %}
+<h2>Импорт данных</h2><section class="panel"><p>Загрузите CSV, XLSX или JSON. Для CSV/XLSX выберите тип сущности в JSON-подобном заголовке? Импорт принимает JSON с entity и records; CSV/XLSX пока требуют тип в имени файла: clients.csv, cars.csv, masters.csv, services.csv или parts.csv.</p>
+<form method="post" enctype="multipart/form-data"><label>Файл<input type="file" name="file" accept=".csv,.xlsx,.json" required></label><button>Проверить и показать</button></form></section>
+{% if preview %}<section class="panel"><h3>Предварительный просмотр</h3><p>Всего: {{ preview.total }} · к импорту: {{ preview.accepted|length }} · отклонено: {{ preview.errors|length }}</p><table><thead><tr><th>Строка</th><th>Данные</th></tr></thead><tbody>{% for row in preview.accepted[:20] %}<tr><td>{{ row.line }}</td><td>{{ row.values }}</td></tr>{% endfor %}</tbody></table>
+{% for e in preview.errors %}<p class="message error">Строка {{ e.line }}: {{ e.reason }}</p>{% endfor %}
+<form method="post"><input type="hidden" name="confirm" value="1"><button {% if not preview.accepted %}disabled{% endif %}>Подтвердить импорт</button></form></section>{% endif %}{% endblock %}
