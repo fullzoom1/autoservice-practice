@@ -2,6 +2,8 @@
 import csv
 import io
 import os
+from datetime import datetime
+from zoneinfo import ZoneInfo
 from flask import Flask, flash, redirect, render_template, request, url_for, Response, session, g, abort
 
 import config
@@ -15,6 +17,17 @@ from modules import accounts, notifications
 def create_app(storage=None):
     app = Flask(__name__)
     app.secret_key = os.environ.get("FLASK_SECRET_KEY", "local-development-key")
+
+    @app.template_filter("local_datetime")
+    def local_datetime(value):
+        """Render stored UTC timestamps in Stockholm local time."""
+        try:
+            parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+            if parsed.tzinfo is None:
+                parsed = parsed.replace(tzinfo=ZoneInfo("UTC"))
+            return parsed.astimezone(ZoneInfo("Europe/Stockholm")).strftime("%d.%m.%Y %H:%M:%S")
+        except (TypeError, ValueError):
+            return str(value or "")
     if storage is None:
         storage = Storage.load(config.DATA_FILE) if os.path.exists(config.DATA_FILE) else Storage()
     app.config["STORAGE"] = storage
@@ -357,7 +370,7 @@ def create_app(storage=None):
             else:
                 session.clear()
                 session["user_id"] = user["id"]
-                login_event = record_audit("login", "user", user["id"], after={"username": user["username"]}, user=user["username"])
+                login_event = record_audit("login", "user", user["id"], user=user["username"])
                 login_event["user_id"] = user["id"]
                 persist()
                 target = request.args.get("next", "")
