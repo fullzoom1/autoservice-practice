@@ -3,7 +3,7 @@ import csv
 import io
 import os
 from datetime import datetime
-from zoneinfo import ZoneInfo
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from flask import Flask, flash, redirect, render_template, request, url_for, Response, session, g, abort
 
 import config
@@ -26,7 +26,8 @@ def create_app(storage=None):
             if parsed.tzinfo is None:
                 parsed = parsed.replace(tzinfo=ZoneInfo("UTC"))
             return parsed.astimezone(ZoneInfo("Europe/Stockholm")).strftime("%d.%m.%Y %H:%M:%S")
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, ZoneInfoNotFoundError):
+            # Keep the journal available even if the host lacks IANA timezone data.
             return str(value or "")
     if storage is None:
         storage = Storage.load(config.DATA_FILE) if os.path.exists(config.DATA_FILE) else Storage()
