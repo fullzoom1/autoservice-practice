@@ -307,3 +307,53 @@ h1, h2, h3, body, input, select, textarea, button, .button, nav a, th {
 }
 h2 { font-weight: 600; letter-spacing: -.02em; }
 h3 { font-weight: 600; }
+
+
+/* Точечная компоновка фильтров аналитики и управления ролями. */
+.analytics-actions {
+  justify-content: flex-start;
+  gap: 10px;
+}
+.analytics-actions > * {
+  flex: 0 0 auto;
+}
+.compact-form {
+  display: grid;
+  grid-template-columns: minmax(110px, .8fr) minmax(145px, 1.2fr) auto;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.compact-form select,
+.compact-form button {
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+  white-space: nowrap;
+}
+@media (max-width: 1100px) {
+  .compact-form {
+    grid-template-columns: minmax(110px, 1fr) minmax(135px, 1fr);
+  }
+  .compact-form button {
+    grid-column: 1 / -1;
+    justify-self: start;
+    width: auto;
+  }
+}
+@media (max-width: 760px) {
+  .analytics-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .analytics-actions > * {
+    width: 100%;
+  }
+  .compact-form {
+    grid-template-columns: 1fr;
+  }
+  .compact-form button {
+    grid-column: auto;
+    width: 100%;
+  }
+}
