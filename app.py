@@ -11,7 +11,7 @@ from modules import directories, orders, dispatcher, estimate, search, analytics
 from modules.db import Storage
 from modules.errors import AppError
 from modules.models import need_text, CATEGORIES, STATUSES
-from modules import accounts, notifications
+from modules import accounts, notifications, import_export, backups
 
 
 def create_app(storage=None):
@@ -183,6 +183,94 @@ def create_app(storage=None):
             writer.writerow([row["name"], row["orders"], row["hours"], row["limit"]])
         return Response("\ufeff" + output.getvalue(), content_type="text/csv; charset=utf-8",
                         headers={"Content-Disposition": "attachment; filename=autoservice_analytics.csv"})
+
+
+    @app.route("/admin/import", methods=["GET", "POST"])
+    def data_import():
+        if current_user()["role"] != "admin": abort(403)
+        if request.method == "POST" and request.form.get("confirm") == "1":
+            preview = session.pop("import_preview", None)
+            if not preview: flash("Предпросмотр истёк. Загрузите файл заново.", "error")
+            else:
+                try:
+                    count = import_export.apply_import(db(), preview)
+                    record_audit("bulk_import", preview["entity"], result="success",
+                                 after={"created": count, "rejected": len(preview["errors"])})
+                    persist()
+                    flash(f"Импорт завершён: добавлено {count}, отклонено {len(preview['errors'])}.", "success")
+                except Exception as exc: flash(f"Импорт отменён: {exc}", "error")
+            return redirect(url_for("data_import"))
+        if request.method == "POST":
+            upload=request.files.get("file")
+            if not upload or not upload.filename: flash("Выберите файл.", "error")
+            else:
+                try:
+                    preview=import_export.preview_import(db(),upload.filename,upload.read())
+                    session["import_preview"]=preview
+                    return render_template("data_import.html",preview=preview)
+                except Exception as exc: flash(str(exc),"error")
+        return render_template("data_import.html",preview=None)
+
+    @app.route("/admin/backups", methods=["GET", "POST"])
+    def backup_manager():
+        if current_user()["role"] != "admin": abort(403)
+        folder=os.environ.get("AUTOSERVICE_BACKUP_DIR","backups")
+        if request.method=="POST":
+            name=request.form.get("name","")
+            try:
+                if name:
+                    path=os.path.abspath(os.path.join(folder,name))
+                    if os.path.dirname(path)!=os.path.abspath(folder): raise ValueError("Недопустимое имя файла.")
+                    db_new=backups.restore_backup(path,folder,db())
+                    app.config["STORAGE"]=db_new
+                    persist()
+                    record_audit("backup_restore","backup",details=name)
+                    flash("Данные восстановлены. Предварительная копия текущего состояния создана.","success")
+                else:
+                    name=backups.create_backup(db(),folder)
+                    record_audit("backup_create","backup",details=name)
+                    flash("Резервная копия создана.","success")
+                persist()
+            except Exception as exc: flash(f"Операция не выполнена: {exc}","error")
+            return redirect(url_for("backup_manager"))
+        items=[]
+        for name in backups.list_backups(folder):
+            path=os.path.join(folder,name)
+            try: backups.validate_backup(path); valid=True
+            except Exception: valid=False
+            items.append({"name":name,"valid":valid,"modified":datetime.fromtimestamp(os.path.getmtime(path)).strftime("%d.%m.%Y %H:%M")})
+        return render_template("backups.html",items=items)
+
+    @app.post("/orders/bulk")
+    def bulk_orders():
+        if current_user()["role"] != "admin": abort(403)
+        ids=[]
+        try:
+            ids=sorted({int(x) for x in request.form.getlist("order_ids")})
+            if not ids: raise ValueError("Выберите хотя бы одну заявку.")
+            operation=request.form.get("operation")
+            value=request.form.get("value","")
+            succeeded=[]; failed=[]
+            for oid in ids:
+                try:
+                    order=orders.get_order(db(),oid)
+                    before={"status":order.status,"master_id":order.master_id}
+                    if operation=="status": orders.change_status(db(),oid,value)
+                    elif operation=="assign":
+                        mid=int(value)
+                        if mid not in db().masters: raise ValueError("Мастер не найден.")
+                        if order.status!="Новая": raise ValueError("Назначать мастера можно только новой заявке.")
+                        order.master_id=mid
+                        order.status="Ожидает согласования"
+                        order.check()
+                    else: raise ValueError("Неизвестная массовая операция.")
+                    succeeded.append(oid)
+                    record_audit("bulk_"+operation,"order",oid,before=before,after={"status":order.status,"master_id":order.master_id})
+                except Exception as exc: failed.append({"id":oid,"reason":str(exc)})
+            persist()
+            flash(f"Массовая операция: успешно {len(succeeded)}, отклонено {len(failed)}. "+("; ".join(f"№{x['id']}: {x['reason']}" for x in failed)), "success" if not failed else "error")
+        except Exception as exc: flash(str(exc),"error")
+        return redirect(url_for("orders_view"))
 
     @app.get("/audit")
     def audit_view():
