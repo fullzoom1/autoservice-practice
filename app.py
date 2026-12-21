@@ -358,7 +358,16 @@ def create_app(storage=None):
         actor = current_user()
         if actor and actor["role"] == "master":
             report = [item for item in report if item["id"] == actor["linked_id"]]
-        return render_template("masters.html", masters=report)
+        query = request.args.get("q", "").strip().casefold()
+        skill = request.args.get("skill", "").strip()
+        if query:
+            report = [item for item in report if query in item["name"].casefold()
+                      or any(query in value.casefold() for value in item["skills"])]
+        if skill:
+            report = [item for item in report if skill in item["skills"]]
+        skills = sorted({value for item in dispatcher.master_report(db()) for value in item["skills"]})
+        return render_template("masters.html", masters=report, query=request.args.get("q", ""),
+                               selected_skill=skill, skills=skills)
 
 
     @app.route("/login", methods=["GET", "POST"])
