@@ -12,13 +12,9 @@
   <p class="result-count">Записей в журнале: <strong>{{ events|length }}</strong></p>
 </section>
 {% if events %}
-<table><thead><tr><th>Дата и время</th><th>Действие</th><th>Объект / ID</th><th>Результат</th><th>Пользователь</th><th>Изменения / детали</th></tr></thead><tbody>
+<table><thead><tr><th>Дата и время</th><th>Действие</th><th>Объект / ID</th><th>Результат</th><th>Пользователь</th></tr></thead><tbody>
 {% for event in events %}
-<tr><td>{{ event.timestamp }}</td><td>{{ event.action }}</td><td>{{ event.entity }} / {{ event.entity_id or '—' }}</td><td>{{ 'Успешно' if event.result == 'success' else 'Ошибка' }}</td><td>{{ event.user }}</td><td>
-{% if event.before %}<small>Было: {{ event.before }}</small><br>{% endif %}
-{% if event.after %}<small>Стало: {{ event.after }}</small><br>{% endif %}
-{% if event.details %}<small>{{ event.details }}</small>{% endif %}
-</td></tr>
+<tr><td>{{ event.timestamp|local_datetime }}</td><td>{{ event.action }}</td><td>{{ event.entity }} / {{ event.entity_id or '—' }}</td><td>{{ 'Успешно' if event.result == 'success' else 'Ошибка' }}</td><td>{{ event.user }}</td></tr>
 {% endfor %}
 </tbody></table>
 {% else %}<p class="empty">Записей пока нет. После операций с заявками и справочниками они появятся здесь.</p>{% endif %}
