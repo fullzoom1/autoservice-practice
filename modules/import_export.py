@@ -34,8 +34,11 @@ def parse_file(filename, raw):
 def preview_import(storage, filename, raw):
     digest = hashlib.sha256(raw).hexdigest()
     entity, records = parse_file(filename, raw)
+    if entity is None:
+        stem = filename.rsplit("/", 1)[-1].rsplit(".", 1)[0].lower()
+        entity = stem if stem in REQUIRED else None
     if entity not in REQUIRED:
-        raise AppError("В JSON укажите entity: clients, cars, masters, services или parts.")
+        raise AppError("Для CSV/XLSX назовите файл clients.csv, cars.csv, masters.csv, services.csv или parts.csv; для JSON укажите entity.")
     errors, accepted, seen = [], [], set()
     for line, row in enumerate(records, 2):
         missing = REQUIRED[entity] - set(row)
