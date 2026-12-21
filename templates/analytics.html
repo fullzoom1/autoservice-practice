@@ -47,7 +47,7 @@
     {% if report.popular_services %}<table><thead><tr><th>Услуга</th><th>Заказов</th><th>Часы</th></tr></thead><tbody>{% for row in report.popular_services[:8] %}<tr><td>{{ row.name }}</td><td>{{ row.count }}</td><td>{{ row.hours }}</td></tr>{% endfor %}</tbody></table>{% else %}<p class="empty">Нет услуг за период.</p>{% endif %}
   </div>
 </section>
-<section class="panel">
+<section class="panel master-load-panel">
   <h3>Загрузка мастеров</h3>
   {% if report.masters %}<table><thead><tr><th>Мастер</th><th>Активных заявок</th><th>Загрузка</th><th>Лимит</th></tr></thead><tbody>{% for row in report.masters %}<tr><td>{{ row.name }}</td><td>{{ row.orders }}</td><td>{{ row.hours }} ч</td><td>{{ row.limit }} ч</td></tr>{% endfor %}</tbody></table>{% else %}<p class="empty">Нет мастеров.</p>{% endif %}
 </section>
