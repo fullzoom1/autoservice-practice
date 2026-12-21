@@ -1,7 +1,16 @@
 {% extends "base.html" %}
 {% block content %}
 <h2>Мастера и загрузка</h2>
-{% if masters %}<table><thead><tr><th>Мастер</th><th>Специализации</th><th>Загрузка</th><th>Лимит</th></tr></thead><tbody>
+<section class="panel">
+  <h3>Поиск и фильтрация</h3>
+  <form method="get" class="filters">
+    <label>Имя или специализация<input name="q" value="{{ query }}" placeholder="Например: Иванов, двигатель"></label>
+    <label>Специализация<select name="skill"><option value="">Все специализации</option>{% for item in skills %}<option value="{{ item }}" {% if selected_skill == item %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></label>
+    <div class="filter-actions"><a class="button secondary" href="{{ url_for('masters_view') }}">Сбросить</a><button>Применить</button></div>
+  </form>
+  <p class="result-count">Найдено мастеров: <strong>{{ masters|length }}</strong></p>
+</section>
+{% if masters %}<div class="table-wrap"><table><thead><tr><th>Мастер</th><th>Специализации</th><th>Загрузка</th><th>Лимит</th></tr></thead><tbody>
 {% for m in masters %}<tr><td>{{ m.name }}</td><td>{{ m.skills|join(', ') }}</td><td>{{ m.load }} ч</td><td>{{ m.max_load }} ч</td></tr>{% endfor %}
-</tbody></table>{% else %}<p class="empty">Справочник мастеров пуст.</p>{% endif %}
+</tbody></table></div>{% else %}<p class="empty">По выбранным условиям мастера не найдены.</p>{% endif %}
 {% endblock %}
