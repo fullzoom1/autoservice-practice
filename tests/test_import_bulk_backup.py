@@ -40,12 +40,24 @@ def test_bulk_invalid_status_rejected_by_domain():
     item=next(iter(db.orders.values()))
     with pytest.raises(Exception): orders.change_status(db,item.id,"Секретный статус")
 
-def test_non_admin_bulk_route_forbidden():
-    from demo_data import make_demo_data
+def test_non_admin_bulk_route_forbidden(tmp_path, monkeypatch):
     from app import create_app
-    app=create_app(make_demo_data()); app.config.update(TESTING=True,AUTH_DB=":memory:")
-    # Route authorization is enforced by before_request for authenticated users.
-    assert "bulk_orders" in app.view_functions
+    from modules import accounts
+    auth_path = str(tmp_path / "accounts.sqlite3")
+    monkeypatch.setenv("AUTOSERVICE_AUTH_DB", auth_path)
+    app = create_app(Storage())
+    app.config.update(TESTING=True)
+    user = accounts.create_user(auth_path, "client_test", "StrongPass123",
+                                "Тестовый клиент", "client", linked_id=1)
+    before = dict(app.config["STORAGE"].orders)
+    client = app.test_client()
+    with client.session_transaction() as sess:
+        sess["user_id"] = user["id"]
+    response = client.post("/orders/bulk", data={
+        "order_ids": ["1"], "operation": "status", "value": "Готова"
+    })
+    assert response.status_code == 403
+    assert app.config["STORAGE"].orders == before
 
 def test_create_backup_and_list(tmp_path):
     db=Storage(); name=create_backup(db,str(tmp_path))
