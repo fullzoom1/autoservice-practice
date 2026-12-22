@@ -2,6 +2,7 @@
 import csv
 import io
 import os
+import uuid
 from datetime import datetime
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from flask import Flask, flash, redirect, render_template, request, url_for, Response, session, g, abort
@@ -188,28 +189,52 @@ def create_app(storage=None):
     @app.route("/admin/import", methods=["GET", "POST"])
     def data_import():
         if current_user()["role"] != "admin": abort(403)
+        staging = os.path.join(app.instance_path, "import-staging")
+        os.makedirs(staging, exist_ok=True)
         if request.method == "POST" and request.form.get("confirm") == "1":
-            preview = session.pop("import_preview", None)
-            if not preview: flash("Предпросмотр истёк. Загрузите файл заново.", "error")
-            else:
-                try:
-                    count = import_export.apply_import(db(), preview)
-                    record_audit("bulk_import", preview["entity"], result="success",
-                                 after={"created": count, "rejected": len(preview["errors"])})
-                    persist()
-                    flash(f"Импорт завершён: добавлено {count}, отклонено {len(preview['errors'])}.", "success")
-                except Exception as exc: flash(f"Импорт отменён: {exc}", "error")
+            token = session.pop("import_token", None)
+            if not token or not token.isalnum():
+                flash("Предпросмотр истёк. Загрузите файл заново.", "error")
+                return redirect(url_for("data_import"))
+            path = os.path.join(staging, token + ".upload")
+            try:
+                with open(path, "rb") as source:
+                    raw = source.read()
+                filename_path = os.path.join(staging, token + ".name")
+                with open(filename_path, encoding="utf-8") as source:
+                    filename = source.read()
+                # Проверяем ещё раз по актуальному состоянию хранилища непосредственно перед записью.
+                fresh = import_export.preview_import(db(), filename, raw)
+                count = import_export.apply_import(db(), fresh)
+                record_audit("bulk_import", fresh["entity"], result="success",
+                             after={"created": count, "rejected": len(fresh["errors"])})
+                persist()
+                flash(f"Импорт подтверждён: добавлено {count}, отклонено {len(fresh['errors'])}.", "success")
+            except Exception as exc:
+                flash(f"Импорт не выполнен: {exc}", "error")
+            finally:
+                for suffix in (".upload", ".name"):
+                    try: os.remove(os.path.join(staging, token + suffix))
+                    except OSError: pass
             return redirect(url_for("data_import"))
         if request.method == "POST":
-            upload=request.files.get("file")
-            if not upload or not upload.filename: flash("Выберите файл.", "error")
+            upload = request.files.get("file")
+            if not upload or not upload.filename:
+                flash("Выберите файл.", "error")
             else:
                 try:
-                    preview=import_export.preview_import(db(),upload.filename,upload.read())
-                    session["import_preview"]=preview
-                    return render_template("data_import.html",preview=preview)
-                except Exception as exc: flash(str(exc),"error")
-        return render_template("data_import.html",preview=None)
+                    raw = upload.read()
+                    preview = import_export.preview_import(db(), upload.filename, raw)
+                    token = uuid.uuid4().hex
+                    with open(os.path.join(staging, token + ".upload"), "wb") as target:
+                        target.write(raw)
+                    with open(os.path.join(staging, token + ".name"), "w", encoding="utf-8") as target:
+                        target.write(os.path.basename(upload.filename))
+                    session["import_token"] = token
+                    return render_template("data_import.html", preview=preview)
+                except Exception as exc:
+                    flash(str(exc), "error")
+        return render_template("data_import.html", preview=None)
 
     @app.route("/admin/backups", methods=["GET", "POST"])
     def backup_manager():
@@ -244,32 +269,35 @@ def create_app(storage=None):
     @app.post("/orders/bulk")
     def bulk_orders():
         if current_user()["role"] != "admin": abort(403)
-        ids=[]
         try:
-            ids=sorted({int(x) for x in request.form.getlist("order_ids")})
+            ids = sorted({int(x) for x in request.form.getlist("order_ids")})
             if not ids: raise ValueError("Выберите хотя бы одну заявку.")
-            operation=request.form.get("operation")
-            value=request.form.get("value","")
-            succeeded=[]; failed=[]
+            operation = request.form.get("operation")
+            value = request.form.get("value", "")
+            succeeded, failed = [], []
             for oid in ids:
                 try:
-                    order=orders.get_order(db(),oid)
-                    before={"status":order.status,"master_id":order.master_id}
-                    if operation=="status": orders.change_status(db(),oid,value)
-                    elif operation=="assign":
-                        mid=int(value)
-                        if mid not in db().masters: raise ValueError("Мастер не найден.")
-                        if order.status!="Новая": raise ValueError("Назначать мастера можно только новой заявке.")
-                        order.master_id=mid
-                        order.status="Ожидает согласования"
-                        order.check()
-                    else: raise ValueError("Неизвестная массовая операция.")
+                    with db().transaction():
+                        order = orders.get_order(db(), oid)
+                        before = {"status": order.status, "master_id": order.master_id}
+                        if operation == "status":
+                            orders.change_status(db(), oid, value)
+                        elif operation == "assign":
+                            dispatcher.assign_specific_master(db(), oid, int(value))
+                        else:
+                            raise ValueError("Неизвестная массовая операция.")
+                        after = {"status": order.status, "master_id": order.master_id}
                     succeeded.append(oid)
-                    record_audit("bulk_"+operation,"order",oid,before=before,after={"status":order.status,"master_id":order.master_id})
-                except Exception as exc: failed.append({"id":oid,"reason":str(exc)})
+                    record_audit("bulk_" + operation, "order", oid, before=before, after=after)
+                except Exception as exc:
+                    failed.append({"id": oid, "reason": str(exc)})
             persist()
-            flash(f"Массовая операция: успешно {len(succeeded)}, отклонено {len(failed)}. "+("; ".join(f"№{x['id']}: {x['reason']}" for x in failed)), "success" if not failed else "error")
-        except Exception as exc: flash(str(exc),"error")
+            summary = "; ".join(f"№{x['id']}: {x['reason']}" for x in failed)
+            flash(f"Массовая операция: успешно {len(succeeded)}, отклонено {len(failed)}." +
+                  ((" " + summary) if summary else ""),
+                  "success" if not failed else "error")
+        except Exception as exc:
+            flash(str(exc), "error")
         return redirect(url_for("orders_view"))
 
     @app.get("/audit")
