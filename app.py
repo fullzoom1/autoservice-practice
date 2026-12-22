@@ -247,6 +247,7 @@ def create_app(storage=None):
                     path=os.path.abspath(os.path.join(folder,name))
                     if os.path.dirname(path)!=os.path.abspath(folder): raise ValueError("Недопустимое имя файла.")
                     db_new=backups.restore_backup(path,folder,db())
+                    backups.validate_user_links(db_new, app.config["AUTH_DB"])
                     app.config["STORAGE"]=db_new
                     persist()
                     record_audit("backup_restore","backup",details=name)
