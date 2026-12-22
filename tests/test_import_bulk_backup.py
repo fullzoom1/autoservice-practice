@@ -68,3 +68,29 @@ def test_validate_and_restore_backup(tmp_path):
     assert validate_backup(str(tmp_path/name))
     restored=restore_backup(str(tmp_path/name),str(tmp_path),db)
     assert isinstance(restored,Storage)
+
+
+def test_bulk_assignment_uses_specialization_and_load_rules():
+    from demo_data import make_demo_data
+    from modules.dispatcher import assign_specific_master
+    db = make_demo_data()
+    order = next(o for o in db.orders.values() if o.status == "Новая" and o.services and o.hours() > 0)
+    required = {db.services[line.service_id].category for line in order.services}
+    unsuitable = next((m for m in db.masters.values() if not required.issubset(set(m.skills))), None)
+    if unsuitable is None:
+        pytest.skip("В демонстрационных данных нет мастера без нужной специализации")
+    before = (order.master_id, order.status)
+    with pytest.raises(Exception):
+        assign_specific_master(db, order.id, unsuitable.id)
+    assert (order.master_id, order.status) == before
+
+
+def test_backup_restore_rejects_broken_sqlite_user_link(tmp_path):
+    from modules import accounts
+    from modules.backups import validate_user_links
+    auth_path = str(tmp_path / "accounts.sqlite3")
+    accounts.ensure_admin(auth_path)
+    accounts.create_user(auth_path, "linked_client", "StrongPass123",
+                         "Связанный клиент", "client", linked_id=999)
+    with pytest.raises(ValueError, match="Восстановление отменено"):
+        validate_user_links(Storage(), auth_path)
