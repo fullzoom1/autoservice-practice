@@ -39,6 +39,7 @@
 {% elif o.status == 'Готова' %}
 {% if current_user.role == 'admin' %}<form method="post" action="{{ url_for('change_order_status', order_id=o.id) }}"><input type="hidden" name="status" value="Выдана"><button>Выдать клиенту</button></form>{% endif %}
 {% endif %}
+{% if current_user.role == 'admin' and o.status in ('Выдана', 'Отменена') %}<form method="post" action="{{ url_for('archive_order_view', order_id=o.id) }}" onsubmit="return confirm('Переместить заявку №{{ o.id }} в архив? Данные и история сохранятся.');"><button class="secondary">В архив</button></form>{% endif %}
 </td></tr>{% endfor %}
 </tbody></table>
 {% else %}<p class="empty">По заданным условиям ничего не найдено. Измените запрос или сбросьте фильтры.</p>{% endif %}
