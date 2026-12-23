@@ -24,6 +24,8 @@ def master_report(db):
 
 
 def _assignment_requirements(db, order):
+    if getattr(order, "is_archived", False):
+        raise OperationError("нельзя назначать мастера для архивной заявки")
     if order.status != "Новая":
         raise OperationError(f"мастера можно назначить только новой заявке, а тут '{order.status}'")
     hours = order.hours()
