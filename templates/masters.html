@@ -3,7 +3,7 @@
 <h2>Мастера и загрузка</h2>
 <section class="panel">
   <h3>Поиск и фильтрация</h3>
-  <form method="get" class="filters">
+  <form method="get" class="filters masters-filters">
     <label>Имя или специализация<input name="q" value="{{ query }}" placeholder="Например: Иванов, двигатель"></label>
     <label>Специализация<select name="skill"><option value="">Все специализации</option>{% for item in skills %}<option value="{{ item }}" {% if selected_skill == item %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></label>
     <div class="filter-actions"><a class="button secondary" href="{{ url_for('masters_view') }}">Сбросить</a><button>Применить</button></div>
