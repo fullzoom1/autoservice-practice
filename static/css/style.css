@@ -357,3 +357,57 @@ h3 { font-weight: 600; }
     width: 100%;
   }
 }
+
+
+/* Расширенная компоновка на широких экранах */
+main {
+  width: min(96vw, 1760px);
+  max-width: none;
+  padding-left: 26px;
+  padding-right: 26px;
+}
+header {
+  padding-left: max(2%, calc((100% - 1760px) / 2));
+  padding-right: max(2%, calc((100% - 1760px) / 2));
+  gap: 18px;
+  flex-wrap: nowrap;
+}
+header .brand { flex: 0 0 auto; }
+header nav {
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+  justify-content: center;
+  white-space: nowrap;
+  min-width: 0;
+}
+header nav a { padding: 9px 10px; }
+.account-menu { flex: 0 0 auto; white-space: nowrap; }
+table { table-layout: auto; }
+.orders-table th, .orders-table td { padding-left: 12px; padding-right: 12px; }
+.orders-table .money-cell { min-width: 112px; white-space: nowrap; font-weight: 600; }
+.orders-table th:nth-child(5), .orders-table td:nth-child(5) { min-width: 190px; }
+.orders-table th:last-child, .orders-table td:last-child { min-width: 190px; }
+.filters { grid-template-columns: repeat(auto-fit, minmax(205px, 1fr)); }
+.masters-filters { grid-template-columns: minmax(260px, 2fr) minmax(220px, 1fr) auto; }
+.masters-filters .filter-actions { grid-column: auto; width: auto; justify-content: flex-end; }
+.user-create-form { grid-template-columns: repeat(4, minmax(170px, 1fr)); }
+.user-create-form .linked-user-field { grid-column: span 2; min-width: 0; }
+.user-create-form .filter-actions { grid-column: 1 / -1; }
+.user-create-form select, .user-create-form input { width: 100%; min-width: 0; }
+.users-table td { vertical-align: middle; }
+.users-table .user-created { display: none; }
+.users-table td:nth-child(3), .users-table th:nth-child(3) { text-align: center; vertical-align: middle; }
+.users-table .actions-cell { vertical-align: middle; }
+.users-table .actions-cell > a, .users-table .actions-cell > form { display: inline-flex; vertical-align: middle; margin: 3px; }
+@media (max-width: 1250px) {
+  header { flex-wrap: wrap; }
+  header nav { order: 3; flex-basis: 100%; justify-content: flex-start; flex-wrap: wrap; }
+  .user-create-form { grid-template-columns: repeat(2, minmax(170px, 1fr)); }
+}
+@media (max-width: 760px) {
+  main { width: 100%; padding-left: 14px; padding-right: 14px; }
+  .masters-filters { grid-template-columns: 1fr; }
+  .masters-filters .filter-actions { grid-column: 1; justify-content: flex-start; }
+  .user-create-form { grid-template-columns: 1fr; }
+  .user-create-form .linked-user-field { grid-column: 1; }
+}
