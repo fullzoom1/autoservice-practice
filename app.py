@@ -12,7 +12,7 @@ from modules import directories, orders, dispatcher, estimate, search, analytics
 from modules.db import Storage
 from modules.errors import AppError
 from modules.models import need_text, CATEGORIES, STATUSES
-from modules import accounts, notifications, import_export, backups
+from modules import accounts, notifications, import_export, backups, order_archive
 
 
 def create_app(storage=None):
@@ -56,7 +56,7 @@ def create_app(storage=None):
 
     def scoped_orders():
         actor = current_user()
-        items = search.search_orders(db(), **order_filters())
+        items = [item for item in search.search_orders(db(), **order_filters()) if not getattr(item, "is_archived", False)]
         if actor and actor["role"] == "client":
             return [item for item in items if item.client_id == actor["linked_id"]]
         if actor and actor["role"] == "master":
@@ -266,6 +266,47 @@ def create_app(storage=None):
             except Exception: valid=False
             items.append({"name":name,"valid":valid,"modified":datetime.fromtimestamp(os.path.getmtime(path)).strftime("%d.%m.%Y %H:%M")})
         return render_template("backups.html",items=items)
+
+    @app.get("/orders/archive")
+    def archived_orders_view():
+        if current_user()["role"] != "admin": abort(403)
+        items = order_archive.list_archived_orders(
+            db(), status=request.args.get("status") or None,
+            query=request.args.get("q") or None)
+        return render_template("orders_archive.html", orders=items, statuses=STATUSES,
+                               client_map=db().clients, car_map=db().cars, masters=db().masters)
+
+    @app.post("/orders/<int:order_id>/archive")
+    def archive_order_view(order_id):
+        if current_user()["role"] != "admin": abort(403)
+        try:
+            with db().transaction():
+                order = order_archive.archive_order(db(), order_id)
+            record_audit("archive", "order", order_id,
+                         after={"status": order.status, "archived_at": order.archived_at})
+            persist()
+            flash(f"Заявка №{order_id} перемещена в архив.", "success")
+        except AppError as exc:
+            record_audit("archive", "order", order_id, result="error", details=str(exc))
+            persist()
+            flash(str(exc), "error")
+        return redirect(url_for("orders_view"))
+
+    @app.post("/orders/<int:order_id>/restore")
+    def restore_order_view(order_id):
+        if current_user()["role"] != "admin": abort(403)
+        try:
+            with db().transaction():
+                order = order_archive.restore_order(db(), order_id)
+            record_audit("restore", "order", order_id,
+                         after={"status": order.status, "is_archived": False})
+            persist()
+            flash(f"Заявка №{order_id} восстановлена.", "success")
+        except AppError as exc:
+            record_audit("restore", "order", order_id, result="error", details=str(exc))
+            persist()
+            flash(str(exc), "error")
+        return redirect(url_for("archived_orders_view"))
 
     @app.post("/orders/bulk")
     def bulk_orders():
@@ -646,7 +687,7 @@ def create_app(storage=None):
         role = actor["role"]
         endpoint = request.endpoint
         admin_only = {"analytics_view", "export_analytics", "audit_view", "admin_users",
-                      "admin_user_role", "admin_user_block", "admin_user_activity",
+                      "admin_user_role", "admin_user_block", "admin_user_activity", "archived_orders_view", "archive_order_view", "restore_order_view",
                       "create_client", "create_car", "assign_order", "cancel_order_view"}
         if endpoint in admin_only and role != "admin":
             abort(403)
@@ -660,7 +701,7 @@ def create_app(storage=None):
                    "create_order_view", "profile", "profile_password", "notifications_view",
                    "notifications_read_all", "notification_read", "logout", "analytics_view",
                    "export_analytics", "audit_view", "admin_users", "admin_user_role",
-                   "admin_user_block", "admin_user_activity", "create_client", "create_car",
+                   "admin_user_block", "admin_user_activity", "archived_orders_view", "archive_order_view", "restore_order_view", "create_client", "create_car",
                    "edit_order", "assign_order", "cancel_order_view"}
         if role != "admin" and endpoint not in allowed:
             abort(403)
