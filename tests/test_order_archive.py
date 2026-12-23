@@ -93,3 +93,12 @@ def test_non_admin_cannot_archive_order(tmp_path, monkeypatch):
     response = client.post("/orders/1/archive")
     assert response.status_code == 403
     assert not db.orders[1].is_archived
+
+
+def test_archived_order_cannot_be_changed():
+    from modules import orders
+    db = sample_storage()
+    archive_order(db, 1)
+    with pytest.raises(OperationError, match="архивную заявку"):
+        orders.change_status(db, 1, "Готова")
+    assert db.orders[1].status == "Выдана"
