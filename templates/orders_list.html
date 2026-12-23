@@ -22,9 +22,9 @@
   <p class="result-count">Найдено записей: <strong>{{ orders|length }}</strong></p>
 </section>
 {% if orders %}
-<table><thead><tr><th>№</th><th>Дата</th><th>Клиент / авто</th><th>Категория</th><th>Проблема</th><th>Статус</th><th>Мастер</th><th>Смета</th><th>Действия</th></tr></thead><tbody>
+<table class="orders-table"><thead><tr><th>№</th><th>Дата</th><th>Клиент / авто</th><th>Категория</th><th>Проблема</th><th>Статус</th><th>Мастер</th><th>Смета</th><th>Действия</th></tr></thead><tbody>
 {% for o in orders %}
-<tr><td>{{ o.id }}</td><td>{{ o.created_at[:10] }}</td><td>{{ client_map[o.client_id].full_name }} / {{ car_map[o.car_id].plate }}</td><td>{{ o.category }}</td><td>{{ o.problem }}</td><td>{{ o.status }}</td><td>{{ masters|selectattr('id','equalto',o.master_id)|map(attribute='full_name')|first if o.master_id else '—' }}</td><td>{{ o.total }} ₽</td><td>
+<tr><td>{{ o.id }}</td><td>{{ o.created_at[:10] }}</td><td>{{ client_map[o.client_id].full_name }} / {{ car_map[o.car_id].plate }}</td><td>{{ o.category }}</td><td>{{ o.problem }}</td><td>{{ o.status }}</td><td>{{ masters|selectattr('id','equalto',o.master_id)|map(attribute='full_name')|first if o.master_id else '—' }}</td><td class="money-cell">{{ o.total }} ₽</td><td>
 {% if o.status == 'Новая' %}
 {% if current_user.role == 'admin' %}<form method="post" action="{{ url_for('edit_order', order_id=o.id) }}"><input name="problem" value="{{ o.problem }}" required><button>Изменить описание</button></form>
 <form method="post" action="{{ url_for('assign_order', order_id=o.id) }}"><button>Назначить мастера</button></form>{% endif %}
