@@ -37,6 +37,8 @@ def list_orders(db, status=None, client_id=None):
 
 # состав можно менять только у новой заявки
 def _need_editable(order):
+    if getattr(order, "is_archived", False):
+        raise OperationError("архивную заявку нельзя изменять")
     if not order.is_editable():
         raise OperationError(f"состав можно менять только у новой заявки, а тут '{order.status}'")
 
@@ -107,6 +109,8 @@ def remove_part(db, order_id, part_id):
 
 # проверка, что переход разрешен схемой статусов
 def _check_move(order, new_status):
+    if getattr(order, "is_archived", False):
+        raise OperationError("для архивной заявки нельзя менять статус")
     if not order.can_move_to(new_status):
         raise OperationError(f"из статуса '{order.status}' нельзя перейти в '{new_status}'")
 
