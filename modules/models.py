@@ -247,6 +247,8 @@ class Order:
     parts_written_off: bool = False
     note: str = ""
     created_at: str = ""
+    is_archived: bool = False
+    archived_at: str = ""
 
     def __post_init__(self):
         if not self.created_at:
